@@ -34,6 +34,10 @@ object Routes {
     const val SETTINGS_VIOLATIONS = "settings/violations"
     const val SETTINGS_STANDING = "settings/standing"
     const val SETTINGS_REQUESTS = "settings/requests"
+    /** [SETTINGS_REQUESTS] مع نوع القرار المعترَض عليه (restriction | suspension). */
+    const val SETTINGS_REQUESTS_PATTERN = "settings/requests?type={type}"
+    fun requestsFor(type: String) = "settings/requests?type=$type"
+    const val SUPPORT = "support"
     const val SETTINGS_REQUEST_DETAIL = "settings/requests/{appealId}"
     const val VERIFICATION = "verification"
     const val USER_PROFILE = "user/{userId}"

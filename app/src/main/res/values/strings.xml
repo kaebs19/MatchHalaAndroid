@@ -1690,4 +1690,24 @@
     <string name="last_seen_hours">آخر ظهور قبل %1$d س</string>
     <string name="last_seen_yesterday">آخر ظهور أمس</string>
     <string name="last_seen_date">آخر ظهور %1$s</string>
+    <!-- محادثة فريق هلا -->
+    <string name="support_team_name">فريق هلا</string>
+    <string name="support_team_subtitle">حساب رسمي · البلاغات والدعم</string>
+    <string name="support_intro">هنا تصلك نتائج بلاغاتك وتنبيهات حسابك وردود فريق الإشراف. لحماية الخصوصية لا نذكر الإجراء المتخذ بحق حساب أبلغت عنه، ولا من أبلغ عنك.</string>
+    <string name="support_input_hint">اكتب لفريق هلا…</string>
+    <string name="support_send_failed">تعذّر الإرسال</string>
+    <string name="support_you_prefix">أنت: %1$s</string>
+    <string name="support_penalty_until">حتى %1$s</string>
+    <string name="support_appeal">اعتراض على القرار</string>
+    <string name="support_kind_received">استلمنا بلاغك</string>
+    <string name="support_kind_resolved">اتُّخذ إجراء</string>
+    <string name="support_kind_reviewed">رُوجع البلاغ</string>
+    <string name="support_kind_no_violation">لا مخالفة</string>
+    <string name="support_kind_cancelled">أُغلق البلاغ</string>
+    <string name="support_kind_warn">تنبيه على حسابك</string>
+    <string name="support_kind_restrict">تقييد مؤقت</string>
+    <string name="support_kind_suspend">إيقاف الحساب</string>
+    <string name="support_kind_message_removed">حُذفت رسالة لك</string>
+    <string name="support_kind_conversation_locked">أُغلقت محادثة</string>
+    <string name="support_kind_moderation">من فريق الإشراف</string>
 </resources>

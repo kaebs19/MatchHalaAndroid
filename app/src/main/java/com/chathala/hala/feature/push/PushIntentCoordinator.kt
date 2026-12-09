@@ -19,6 +19,8 @@ object PushIntentCoordinator {
     /** يضعه FCM في intent الإشعار الذي يعرضه النظام نيابةً عنا. */
     private const val FCM_MESSAGE_ID = "google.message_id"
 
+    const val SUPPORT_TYPE = "support_message"
+
     private val _pendingTab = MutableStateFlow<MainTab?>(null)
     val pendingTab: StateFlow<MainTab?> = _pendingTab.asStateFlow()
 
@@ -32,6 +34,12 @@ object PushIntentCoordinator {
     val pendingUserId: StateFlow<String?> = _pendingUserId.asStateFlow()
     fun consumeUser() { _pendingUserId.value = null }
     const val EXTRA_OPEN_USER = "hala_open_user"
+
+    /** فتح محادثة «فريق هلا» — من إشعار `support_message` أو الشريط الداخلي. */
+    private val _pendingSupport = MutableStateFlow(false)
+    val pendingSupport: StateFlow<Boolean> = _pendingSupport.asStateFlow()
+    fun requestSupport() { _pendingSupport.value = true }
+    fun consumeSupport() { _pendingSupport.value = false }
 
     private val _pendingLink = MutableStateFlow<String?>(null)
     val pendingLink: StateFlow<String?> = _pendingLink.asStateFlow()
@@ -55,11 +63,13 @@ object PushIntentCoordinator {
 
         val isStoryNotice = com.chathala.hala.feature.notifications.ui.components.isStoryNotice(type)
         _pendingTab.value = when {
-            isMessageType -> MainTab.CHATS
+            isMessageType || type == SUPPORT_TYPE -> MainTab.CHATS
             isStoryNotice -> MainTab.PROFILE
             type == WinBackReminders.TYPE -> MainTab.DISCOVER
             else -> MainTab.NOTIFICATIONS
         }
+
+        if (type == SUPPORT_TYPE) requestSupport()
 
         if (isMessageType) {
             val convId = extra("conversationId") ?: extra("conversation_id")

@@ -132,6 +132,10 @@ object ApiClient {
         retrofit.create(com.chathala.hala.core.presence.PresenceApi::class.java)
     }
 
+    val supportService: com.chathala.hala.feature.support.SupportApi by lazy {
+        retrofit.create(com.chathala.hala.feature.support.SupportApi::class.java)
+    }
+
     /** عميل HTTP المصادَق — لتنزيل ملفات (فيديو مؤقت) بنفس الترويسات. */
     val httpClient: OkHttpClient get() = okHttp
 }

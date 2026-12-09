@@ -94,7 +94,8 @@ fun InAppMessageBanner(
                 }
                 .clickable {
                     InAppAlerts.dismiss(shown.id)
-                    onOpenConversation(shown.conversationId)
+                    if (shown.isSupport) PushIntentCoordinator.requestSupport()
+                    else onOpenConversation(shown.conversationId)
                 },
             color = MaterialTheme.colorScheme.surfaceVariant,
             tonalElevation = 6.dp,
@@ -104,7 +105,8 @@ fun InAppMessageBanner(
                 modifier = Modifier.padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                HalaAsyncImage(
+                if (shown.isSupport) com.chathala.hala.feature.support.SupportTeamAvatar(size = 44.dp)
+                else HalaAsyncImage(
                     model = shown.senderImage,
                     contentDescription = null,
                     fallbackName = shown.senderName,
@@ -116,7 +118,7 @@ fun InAppMessageBanner(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = shown.senderName ?: S.get(R.string.app_name),
+                        text = if (shown.isSupport) S.get(R.string.support_team_name) else shown.senderName ?: S.get(R.string.app_name),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,

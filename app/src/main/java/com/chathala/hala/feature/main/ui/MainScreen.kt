@@ -45,6 +45,7 @@ fun MainScreen(
     onOpenConversation: (String) -> Unit = {},
     onOpenRequestPreview: (String) -> Unit = {},
     onOpenChatRequests: () -> Unit = {},
+    onOpenSupport: () -> Unit = {},
     onOpenVerification: () -> Unit = {},
     onOpenPremium: () -> Unit = {},
     onOpenFriends: () -> Unit = {},
@@ -122,7 +123,8 @@ fun MainScreen(
                     onOpenFriends = onOpenFriends,
                     onOpenConversation = onOpenConversation,
                     onOpenRequestPreview = onOpenRequestPreview,
-                    onOpenRequests = onOpenChatRequests
+                    onOpenRequests = onOpenChatRequests,
+                    onOpenSupport = onOpenSupport
                 )
                 MainTab.NOTIFICATIONS -> NotificationsScreen(
                     onOpenConversation = onOpenConversation,

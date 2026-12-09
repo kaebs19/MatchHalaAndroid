@@ -1612,4 +1612,24 @@
     <string name="last_seen_hours">Last seen %1$dh ago</string>
     <string name="last_seen_yesterday">Last seen yesterday</string>
     <string name="last_seen_date">Last seen %1$s</string>
+    <!-- محادثة فريق هلا -->
+    <string name="support_team_name">Hala Team</string>
+    <string name="support_team_subtitle">Official · Reports &amp; support</string>
+    <string name="support_intro">Your report results, account notices and replies from our moderation team appear here. For privacy, we never share the action taken on an account you reported, or who reported you.</string>
+    <string name="support_input_hint">Message Hala Team…</string>
+    <string name="support_send_failed">Couldn\'t send</string>
+    <string name="support_you_prefix">You: %1$s</string>
+    <string name="support_penalty_until">Until %1$s</string>
+    <string name="support_appeal">Appeal this decision</string>
+    <string name="support_kind_received">Report received</string>
+    <string name="support_kind_resolved">Action taken</string>
+    <string name="support_kind_reviewed">Report reviewed</string>
+    <string name="support_kind_no_violation">No violation found</string>
+    <string name="support_kind_cancelled">Report closed</string>
+    <string name="support_kind_warn">Account warning</string>
+    <string name="support_kind_restrict">Temporary restriction</string>
+    <string name="support_kind_suspend">Account suspended</string>
+    <string name="support_kind_message_removed">Message removed</string>
+    <string name="support_kind_conversation_locked">Conversation locked</string>
+    <string name="support_kind_moderation">From the moderation team</string>
 </resources>

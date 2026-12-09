@@ -12,7 +12,9 @@ data class InAppMessageAlert(
     val senderName: String?,
     val senderImage: String?,
     val type: String?,
-    val content: String?
+    val content: String?,
+    /** من «فريق هلا» — يفتح محادثة الدعم لا محادثة عادية. */
+    val isSupport: Boolean = false
 )
 
 /**
@@ -88,6 +90,18 @@ object InAppAlerts {
             type = msg.optString("type").takeIf { it.isNotBlank() },
             content = msg.optString("content").takeIf { it.isNotBlank() }
         )
+    }
+
+    /** رسالة من «فريق هلا» — من [com.chathala.hala.feature.support.SupportThreadStore]. */
+    fun onSupportMessage(id: String, text: String) {
+        _current.value = InAppMessageAlert(
+            id = id, conversationId = "", senderName = null, senderImage = null,
+            type = "text", content = text, isSupport = true
+        )
+    }
+
+    fun dismissSupport() {
+        if (_current.value?.isSupport == true) _current.value = null
     }
 
     /** [id] فارغاً يُخفي أيّ شريط؛ وبقيمة يُخفي ذلك الشريط وحده (مؤقّت انتهى بعد وصول غيره). */

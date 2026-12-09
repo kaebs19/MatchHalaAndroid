@@ -79,7 +79,8 @@ class HalaMessagingService : FirebaseMessagingService() {
         // سيُظهر الرسالة — وإشعار شريط الحالة معها يعني إشعارين للرسالة الواحدة،
         // أحدهما في مكان لا ينظر إليه أحد وهو يستعمل التطبيق. نكتمه للرسائل فقط،
         // فبقية الأنواع (إعجاب، تنبيه، إعلان رسمي) لا شريط داخلياً لها.
-        val isMessage = type == "message" || type == "new_message"
+        val isMessage = type == "message" || type == "new_message" ||
+            type == PushIntentCoordinator.SUPPORT_TYPE
         if (isMessage && InAppAlerts.appInForeground) {
             Log.d(TAG, "رسالة والتطبيق في المقدّمة — يكفي الشريط الداخلي")
             return

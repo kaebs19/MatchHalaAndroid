@@ -57,7 +57,7 @@ object HalaNotificationChannels {
 
     /** يختار القناة المناسبة حسب نوع الإشعار (يطابق types الباك إند). */
     fun channelForType(type: String?): String = when (type) {
-        "message", "new_message" -> MESSAGES
+        "message", "new_message", "support_message" -> MESSAGES
         "like", "new_like", "match", "new_match",
         "super_like", "profile_view", "new_follower", "comment" -> SOCIAL
         else -> SYSTEM

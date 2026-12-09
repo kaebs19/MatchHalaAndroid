@@ -225,6 +225,7 @@ class HalaSocket(
         s.on("user:online") { args -> args.firstJson()?.let { emit(SocketEvent.UserOnline(it)) } }
         s.on("user:offline") { args -> args.firstJson()?.let { emit(SocketEvent.UserOffline(it)) } }
         s.on("user:presence") { args -> args.firstJson()?.let { emit(SocketEvent.UserPresence(it)) } }
+        s.on("support:message") { args -> args.firstJson()?.let { emit(SocketEvent.SupportThreadMessage(it)) } }
         s.on("message-reaction") { args -> args.firstJson()?.let { emit(SocketEvent.MessageReaction(it)) } }
         s.on("message-deleted") { args -> args.firstJson()?.let { emit(SocketEvent.MessageDeleted(it)) } }
         s.on("message-edited") { args -> args.firstJson()?.let { emit(SocketEvent.MessageEdited(it)) } }

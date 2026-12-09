@@ -73,6 +73,7 @@ fun ChatsScreen(
     onOpenRequestPreview: (String) -> Unit = {},
     onOpenRequests: () -> Unit = {},
     onOpenFriends: () -> Unit = {},
+    onOpenSupport: () -> Unit = {},
     viewModel: ChatsViewModel = viewModel(factory = ChatsViewModel.Factory)
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -82,6 +83,8 @@ fun ChatsScreen(
     val storyManager = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.chathala.hala.HalaApp).storyManager
     val presenceCenter = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.chathala.hala.HalaApp).presenceCenter
     val presence by presenceCenter.entries.collectAsStateWithLifecycle()
+    val supportStore = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.chathala.hala.HalaApp).supportStore
+    val support by supportStore.state.collectAsStateWithLifecycle()
     // (صاحب القصص، المحادثة) — «مراسلة» في العارض تعود للمحادثة نفسها
     var storyViewer by remember { mutableStateOf<Pair<com.chathala.hala.feature.stories.ui.StoryOwner, String>?>(null) }
     var showReport by remember { mutableStateOf(false) }
@@ -143,6 +146,13 @@ fun ChatsScreen(
                 presenceCenter.refresh(storyIds)
             }
 
+            // يُعاد مع كل تحديث للقائمة وكل اتصال — المخزن يكتفي بطلب كل 30ث
+            LaunchedEffect(state.refreshing, state.socketConnected) { supportStore.refreshSummary() }
+            // محادثة «فريق هلا» مثبّتة أعلى «الكل» وحده — لا مع البحث ولا الفلاتر
+            val supportSummary = support.summary?.takeIf {
+                state.filter == ChatsFilter.ALL && state.searchQuery.isBlank()
+            }
+
             PullToRefreshBox(
                 isRefreshing = state.refreshing,
                 onRefresh = { viewModel.refresh() },
@@ -154,11 +164,22 @@ fun ChatsScreen(
                         message = state.error ?: "",
                         onRetry = viewModel::load
                     )
+                    state.visible.isEmpty() && supportSummary != null -> Column(Modifier.fillMaxSize()) {
+                        com.chathala.hala.feature.support.SupportThreadRow(supportSummary, state.showMessageText, onOpenSupport)
+                        Box(Modifier.weight(1f)) { EmptyChats(state.filter, false) }
+                    }
                     state.visible.isEmpty() -> EmptyChats(state.filter, state.searchQuery.isNotBlank())
                     else -> LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(0.dp)
                     ) {
+                        if (supportSummary != null) item(key = "support-thread") {
+                            com.chathala.hala.feature.support.SupportThreadRow(supportSummary, state.showMessageText, onOpenSupport)
+                            HorizontalDivider(
+                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.06f),
+                                modifier = Modifier.padding(horizontal = 14.dp)
+                            )
+                        }
                         itemsIndexed(state.visible, key = { _, c -> c.id }) { index, conv ->
                             val isPinned = conv.id in state.pinnedIds
                             SwipeableConversation(

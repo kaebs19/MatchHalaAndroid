@@ -98,8 +98,8 @@ class MyRequestsViewModel(private val tokenStorage: TokenStorage) : ViewModel() 
 
     fun consumeMessage() { _state.update { it.copy(message = null) } }
 
-    /** تقديم طلب مراجعة جديد — نفس نظام /api/appeals بـ actionType=restriction. */
-    fun submit(reason: String) {
+    /** تقديم طلب مراجعة جديد — نفس نظام /api/appeals و[actionType] نوع القرار المعترَض عليه. */
+    fun submit(reason: String, actionType: String) {
         val text = reason.trim()
         if (text.isBlank() || _state.value.submitting) return
         _state.update { it.copy(submitting = true) }
@@ -109,7 +109,7 @@ class MyRequestsViewModel(private val tokenStorage: TokenStorage) : ViewModel() 
                 val resp = ApiClient.service.submitAppeal(
                     "Bearer $token",
                     com.chathala.hala.feature.suspension.data.AppealRequest(
-                        reason = text, actionType = "restriction"
+                        reason = text, actionType = actionType
                     )
                 )
                 _state.update {
@@ -157,6 +157,7 @@ internal fun appealTypeLabel(actionType: String?): String = when (actionType) {
 fun MyRequestsScreen(
     onBack: () -> Unit,
     onOpenRequest: (String) -> Unit,
+    actionType: String = "restriction",
     onOpenPrivacy: () -> Unit = {},
     onOpenTerms: () -> Unit = {},
     onOpenContact: () -> Unit = {},
@@ -211,7 +212,7 @@ fun MyRequestsScreen(
                         if (!state.reviewable) {
                             item { NonReviewableCard(note = state.nonReviewableNote) }
                         } else if (!state.hasOpenRequest) {
-                            item { SubmitRequestCard(submitting = state.submitting, onSubmit = vm::submit) }
+                            item { SubmitRequestCard(submitting = state.submitting, onSubmit = { vm.submit(it, actionType) }) }
                         }
                         if (state.appeals.isNotEmpty()) {
                             item {

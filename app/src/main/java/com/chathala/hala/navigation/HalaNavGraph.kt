@@ -86,6 +86,12 @@ fun HalaNavGraph() {
     // تعمل بغض النظر عن الشاشة الحالية — لو المستخدم في Settings ستفتح الـ chat.
     // يُشترَط وجود جلسة صالحة (token غير فارغ).
     val token by app.tokenStorage.token.collectAsStateWithLifecycle(initialValue = null)
+    val pendingSupport by PushIntentCoordinator.pendingSupport.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingSupport, token) {
+        if (!pendingSupport || token.isNullOrBlank()) return@LaunchedEffect
+        nav.navigate(Routes.SUPPORT) { launchSingleTop = true }
+        PushIntentCoordinator.consumeSupport()
+    }
     val pendingConversationId by PushIntentCoordinator.pendingConversationId.collectAsStateWithLifecycle()
     LaunchedEffect(pendingConversationId, token) {
         val convId = pendingConversationId ?: return@LaunchedEffect
@@ -243,6 +249,7 @@ fun HalaNavGraph() {
                 onOpenSettings = { nav.navigate(Routes.SETTINGS) },
                 onOpenConversation = { id -> nav.navigate(Routes.chat(id)) },
                 onOpenRequestPreview = { id -> nav.navigate(Routes.requestPreview(id)) },
+                onOpenSupport = { nav.navigate(Routes.SUPPORT) { launchSingleTop = true } },
                 onOpenChatRequests = { nav.navigate(Routes.CHAT_REQUESTS) },
                 onOpenVerification = { nav.navigate(Routes.VERIFICATION) },
                 onOpenPremium = { nav.navigate(Routes.SUBSCRIPTION) },
@@ -413,8 +420,19 @@ fun HalaNavGraph() {
             )
         }
 
-        composable(Routes.SETTINGS_REQUESTS) {
+        composable(Routes.SUPPORT) {
+            com.chathala.hala.feature.support.SupportThreadScreen(
+                onBack = { nav.popBackStack() },
+                onAppeal = { type -> nav.navigate(Routes.requestsFor(type)) }
+            )
+        }
+
+        composable(
+            Routes.SETTINGS_REQUESTS_PATTERN,
+            arguments = listOf(androidx.navigation.navArgument("type") { defaultValue = "restriction" })
+        ) { entry ->
             com.chathala.hala.feature.settings.ui.account.MyRequestsScreen(
+                actionType = entry.arguments?.getString("type") ?: "restriction",
                 onBack = { nav.popBackStack() },
                 onOpenRequest = { id -> nav.navigate(Routes.requestDetail(id)) },
                 onOpenPrivacy = { nav.navigate(Routes.LEGAL_PRIVACY) },
