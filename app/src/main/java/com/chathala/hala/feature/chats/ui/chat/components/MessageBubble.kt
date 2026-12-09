@@ -1065,7 +1065,8 @@ private fun MineStatusIcon(
     isDelivered: Boolean = false,
     tint: androidx.compose.ui.graphics.Color
 ) {
-    val readTint = Color(0xFF34B7F1)
+    // أزرق فاتح داخل الفقاعة الملوّنة (مطابق لـ iOS) — القائمة تستعمل 0EA5E9 الأغمق
+    val readTint = Color(0xFF7DE3FF)
     Icon(
         imageVector = when {
             isPending -> Icons.Filled.Schedule

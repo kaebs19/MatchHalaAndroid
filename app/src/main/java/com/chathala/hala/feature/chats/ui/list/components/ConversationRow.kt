@@ -310,12 +310,12 @@ private fun UnreadBadge(count: Int) {
 
 @Composable
 private fun ReadStatusIcon(isRead: Boolean, isDelivered: Boolean = false) {
-    // ✓ أُرسلت · ✓✓ رمادية وصلت · ✓✓ ملوّنة قُرئت
+    // ✓ أُرسلت · ✓✓ رمادية وصلت · ✓✓ زرقاء قُرئت (أغمق من زرقة الفقاعة لتُقرأ على الفاتح)
     Icon(
         imageVector = if (isRead || isDelivered) Icons.Filled.DoneAll else Icons.Filled.Done,
         contentDescription = null,
         tint = if (isRead)
-            MaterialTheme.colorScheme.primary
+            Color(0xFF0EA5E9)
         else
             MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.size(14.dp)
