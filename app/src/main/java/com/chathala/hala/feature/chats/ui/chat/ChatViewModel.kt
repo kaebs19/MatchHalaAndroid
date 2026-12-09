@@ -304,10 +304,15 @@ class ChatViewModel(
                 // كان الانضمام يُهمَل بصمت، فلا تصل أحداث الغرفة (يكتب / رسالة جديدة).
                 if (c) {
                     socket.joinConversation(conversationId)
-                    socket.markRead(conversationId)
+                    markReadIfVisible()
                     if (!_state.value.loading) loadMessages()
                 }
             }
+            .launchIn(viewModelScope)
+
+        // العودة من الخلفية والمحادثة مفتوحة: ما وصل أثناء الغياب صار أمام المستخدم الآن
+        socket.appActive
+            .onEach { active -> if (active) markReadIfVisible() }
             .launchIn(viewModelScope)
 
         socket.incoming
@@ -512,6 +517,11 @@ class ChatViewModel(
         }
     }
 
+    /** في الخلفية تصل الرسالة بالسوكت ولا يراها أحد — لا تُعلَّم مقروءة حتى العودة. */
+    private fun markReadIfVisible() {
+        if (socket.appActive.value && socket.connected.value) socket.markRead(conversationId)
+    }
+
     private fun onSocketEvent(evt: SocketEvent) {
         when (evt) {
             is SocketEvent.NewMessage -> {
@@ -536,7 +546,7 @@ class ChatViewModel(
                 socket.markDelivered(msg.id, conversationId)
                 // علّم مقروء عبر السوكِت فقط — متصل بالتأكيد (وصلتنا رسالة منه للتو)،
                 // والخادم يحدّث readBy + status ويُشعِر الطرف الآخر. لا حاجة لطلب HTTP زائد.
-                socket.markRead(conversationId)
+                markReadIfVisible()
             }
             is SocketEvent.MessageDelivered -> {
                 val json = evt.json

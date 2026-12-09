@@ -178,12 +178,15 @@ class HalaApp : Application(), coil.ImageLoaderFactory {
                     if (::winBack.isInitialized) winBack.cancel()
                 }
                 com.chathala.hala.feature.push.InAppAlerts.appInForeground = true
+                if (started == 1 && ::socket.isInitialized) socket.setAppActive(true)
             }
 
             override fun onActivityStopped(activity: android.app.Activity) {
                 started = (started - 1).coerceAtLeast(0)
                 if (started == 0) {
                     com.chathala.hala.feature.push.InAppAlerts.appInForeground = false
+                    // تدوير الشاشة يوقف النشاط ثم يعيده فوراً — ليس خروجاً
+                    if (!activity.isChangingConfigurations && ::socket.isInitialized) socket.setAppActive(false)
                     // شريطٌ معلّق لا معنى له عند العودة بعد دقائق.
                     com.chathala.hala.feature.push.InAppAlerts.dismiss()
                     if (::winBack.isInitialized) winBack.scheduleOnBackground()

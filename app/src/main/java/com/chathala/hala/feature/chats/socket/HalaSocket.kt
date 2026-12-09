@@ -52,6 +52,10 @@ class HalaSocket(
     private val _connected = MutableStateFlow(false)
     val connected: StateFlow<Boolean> = _connected.asStateFlow()
 
+    private val _appActive = MutableStateFlow(false)
+    /** هل التطبيق في الواجهة؟ — يضبطه `HalaApp.trackForeground`. */
+    val appActive: StateFlow<Boolean> = _appActive.asStateFlow()
+
     private val _incoming = MutableSharedFlow<SocketEvent>(extraBufferCapacity = 64)
     val incoming: SharedFlow<SocketEvent> = _incoming.asSharedFlow()
 
@@ -126,6 +130,23 @@ class HalaSocket(
 
     // ── Convenience emitters ──────────────────────────────────────
 
+    /**
+     * حالة الواجهة: الخادم يحجب الـ push عمّن سوكته في غرفة `fg:`. السوكت يبقى متصلاً في
+     * الخلفية، فبدون هذا الحدث لا يصل إشعار لمن خرج من التطبيق.
+     */
+    fun setAppActive(active: Boolean) {
+        _appActive.value = active
+        sendAppState()
+    }
+
+    private fun sendAppState() {
+        val s = socket ?: return
+        // غير متصل: لا نضعه في طابور المكتبة — يُرسل الأحدث مع `authenticated`
+        if (!s.connected()) return
+        Log.d(TAG, "app:state active=${_appActive.value}")
+        s.emit("app:state", JSONObject().put("active", _appActive.value))
+    }
+
     fun joinConversation(conversationId: String) {
         emit("join-conversation", JSONObject().put("conversationId", conversationId))
     }
@@ -178,7 +199,12 @@ class HalaSocket(
         }
 
         // ── أحداث السيرفر → Client ──
-        s.on("authenticated") { emit(SocketEvent.Authenticated) }
+        s.on("authenticated") {
+            // هنا لا في connect: الخادم ينتظر قاعدة البيانات قبل أن يسجّل مستمع app:state،
+            // وكل اتصال جديد يدخل غرفة الواجهة تلقائياً — فالمتصل من الخلفية يجب أن يغادرها
+            if (socket === s) sendAppState()
+            emit(SocketEvent.Authenticated)
+        }
         s.on("request-fcm-token") { args ->
             val json = args.firstOrNull() as? JSONObject
             emit(
