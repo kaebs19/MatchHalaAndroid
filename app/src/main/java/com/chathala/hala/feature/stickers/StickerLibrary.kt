@@ -19,7 +19,12 @@ import retrofit2.http.Header
 import retrofit2.http.POST
 
 @JsonClass(generateAdapter = true)
-data class StickerItem(@Json(name = "_id") val id: String, val imageUrl: String)
+data class StickerItem(
+    @Json(name = "_id") val id: String,
+    val imageUrl: String,
+    /** عبارة الملصق («وقت القهوة») لقارئ الشاشة — الملصقات القديمة بلا اسم. */
+    val name: String? = null
+)
 
 @JsonClass(generateAdapter = true)
 data class StickerCategory(
@@ -36,7 +41,13 @@ data class StickersData(val categories: List<StickerCategory> = emptyList())
 data class StickersResponse(val success: Boolean = false, val data: StickersData? = null)
 
 @JsonClass(generateAdapter = true)
-data class SendStickerRequest(val conversationId: String, val stickerId: String)
+data class SendStickerRequest(
+    val conversationId: String,
+    val stickerId: String,
+    val replyTo: String? = null,
+    /** ردّ على قصة الطرف الآخر. */
+    val storyId: String? = null
+)
 
 interface StickerApi {
     @GET("api/mobile/stickers")
@@ -132,9 +143,18 @@ object StickerLibrary {
         prefs().edit().putString(KEY_CACHE, listAdapter.toJson(fresh)).apply()
     }
 
-    suspend fun send(conversationId: String, sticker: StickerItem): NetworkResult<com.chathala.hala.feature.chats.data.Message> = safeApiCall {
+    suspend fun send(
+        conversationId: String,
+        sticker: StickerItem,
+        replyTo: String? = null,
+        storyId: String? = null
+    ): NetworkResult<com.chathala.hala.feature.chats.data.Message> = safeApiCall {
         val token = tokens.token.first() ?: error("no session")
-        val resp = ApiClient.stickerService.send("Bearer $token", SendStickerRequest(conversationId, sticker.id))
+        val resp = ApiClient.stickerService.send("Bearer $token", SendStickerRequest(conversationId, sticker.id, replyTo, storyId))
         resp.data?.message ?: error(resp.message ?: "send failed")
-    }.also { if (it is NetworkResult.Success) noteSent(sticker) }
+    }.also {
+        if (it is NetworkResult.Success) noteSent(sticker)
+        // أُزيل من اللوحة وبقي في كاش الجهاز
+        if ((it as? NetworkResult.Error)?.code == "STICKER_UNAVAILABLE") refresh(force = true)
+    }
 }

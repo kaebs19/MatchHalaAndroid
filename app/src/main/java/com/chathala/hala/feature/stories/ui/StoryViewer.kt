@@ -219,6 +219,7 @@ private fun StoryViewerContent(
     // حقل الردّ: الكتابة والإرسال يوقفان العدّ، والنصّ يخصّ القصة الحالية وحدها
     var replyText by remember(currentId) { mutableStateOf("") }
     var replyFocused by remember { mutableStateOf(false) }
+    var stickersOpen by remember { mutableStateOf(false) }
     var replySending by remember { mutableStateOf(false) }
     var replyClosed by remember { mutableStateOf(app.storyReplies.isClosed(owner.id)) }
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
@@ -230,7 +231,7 @@ private fun StoryViewerContent(
     var adDue by remember { mutableStateOf(false) }
     var adThen by remember { mutableStateOf<(() -> Unit)?>(null) }
 
-    val paused = holding || menuOpen || viewersOpen || confirmDelete || reportOpen || reactionsOpen || replyFocused || replySending || locationOpen != null || !imageReady || adThen != null
+    val paused = holding || menuOpen || viewersOpen || confirmDelete || reportOpen || reactionsOpen || replyFocused || replySending || stickersOpen || locationOpen != null || !imageReady || adThen != null
 
     fun proceed(action: () -> Unit) {
         if (adDue && nativeAd != null) {
@@ -267,18 +268,23 @@ private fun StoryViewerContent(
         }
     }
 
-    fun sendReply() {
+    /** نصّ الحقل، أو إيموجي سريع [quick]، أو ملصق. */
+    fun sendReply(quick: String? = null, sticker: com.chathala.hala.feature.stickers.StickerItem? = null) {
         val s = current ?: return
-        val text = replyText.trim()
-        if (text.isEmpty() || replySending) return
+        val text = (quick ?: replyText).trim()
+        if ((sticker == null && text.isEmpty()) || replySending) return
         replySending = true
         scope.launch {
-            when (val r = app.storyReplies.reply(s.id, owner.id, text)) {
+            val r = if (sticker != null) app.storyReplies.reply(s.id, owner.id, sticker)
+            else app.storyReplies.reply(s.id, owner.id, text)
+            when (r) {
                 is StoryReplyResult.Sent -> {
                     replyText = ""
                     focusManager.clearFocus()
                     onReplied(r.message)
-                    context.showToast(S.get(R.string.story_reply_sent, owner.name))
+                    context.showToast(
+                        S.get(if (sticker != null) R.string.story_reply_sticker_sent else R.string.story_reply_sent, owner.name)
+                    )
                 }
                 StoryReplyResult.Closed -> { replyClosed = true; focusManager.clearFocus() }
                 // النصّ يبقى في الحقل ليُعدَّل أو يُعاد إرساله
@@ -506,7 +512,8 @@ private fun StoryViewerContent(
                                 hint = S.get(R.string.story_reply_hint, owner.name),
                                 sending = replySending,
                                 onFocusChange = { replyFocused = it },
-                                onSend = ::sendReply,
+                                onSend = { sendReply() },
+                                onSticker = { stickersOpen = true },
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -589,6 +596,15 @@ private fun StoryViewerContent(
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(S.get(R.string.action_cancel)) } }
         )
     }
+    if (stickersOpen) {
+        StoryStickerSheet(
+            ownerName = owner.name,
+            isPremium = isPremium,
+            onDismiss = { stickersOpen = false },
+            onEmoji = { stickersOpen = false; sendReply(quick = it) },
+            onSticker = { stickersOpen = false; sendReply(sticker = it) }
+        )
+    }
     locationOpen?.let { tag -> StoryLocationSheet(tag) { locationOpen = null } }
 
     if (reportOpen && story != null) {
@@ -616,6 +632,38 @@ private fun StoryViewerContent(
             isPremium = isPremium,
             onDismiss = { viewersOpen = false },
             onOpenPremium = { viewersOpen = false; onDismiss(); onOpenPremium() }
+        )
+    }
+}
+
+/** لوحة المحادثة نفسها في ورقة: الملصق يُرسل مباشرة، والإيموجي ردّ نصّي سريع. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun StoryStickerSheet(
+    ownerName: String,
+    isPremium: Boolean,
+    onDismiss: () -> Unit,
+    onEmoji: (String) -> Unit,
+    onSticker: (com.chathala.hala.feature.stickers.StickerItem) -> Unit
+) {
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Text(
+            S.get(R.string.story_reply_sticker_to, ownerName),
+            fontWeight = FontWeight.Bold,
+            fontSize = 16.sp,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 8.dp)
+        )
+        com.chathala.hala.feature.stickers.ChatStickerPanel(
+            isPremium = isPremium,
+            onEmoji = onEmoji,
+            onSticker = onSticker,
+            startOnStickers = true,
+            modifier = Modifier.padding(bottom = 16.dp)
         )
     }
 }

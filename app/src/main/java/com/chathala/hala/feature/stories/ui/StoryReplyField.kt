@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +58,7 @@ internal fun StoryReplyField(
     sending: Boolean,
     onFocusChange: (Boolean) -> Unit,
     onSend: () -> Unit,
+    onSticker: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val focusManager = LocalFocusManager.current
@@ -106,6 +108,23 @@ internal fun StoryReplyField(
                 }
             }
         )
+        // يظهر والحقل فارغ، ويخلي مكانه للنصّ
+        if (!active) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .clickable { focusManager.clearFocus(); onSticker() },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Outlined.EmojiEmotions,
+                    S.get(R.string.story_reply_sticker),
+                    tint = Color.White.copy(alpha = 0.9f),
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        }
         Box(
             modifier = Modifier
                 .padding(start = 6.dp)

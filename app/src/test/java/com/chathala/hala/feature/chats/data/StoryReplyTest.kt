@@ -31,4 +31,11 @@ class StoryReplyTest {
         assertEquals(ref, PendingRequest(id = "1", origin = "story_reply", initialMessages = messages).storyRef)
         assertNull(PendingRequest(id = "1", initialMessages = messages).storyRef)
     }
+
+    @Test fun stickerRequestIsRecognisedByPath() {
+        val sticker = InitialMessage(content = "", type = "image", mediaUrl = "https://x/uploads/stickers/a.webp")
+        val photo = InitialMessage(content = "", type = "image", mediaUrl = "https://x/uploads/messages/a.jpg")
+        assertEquals(sticker.mediaUrl, PendingRequest(id = "1", initialMessages = listOf(photo, sticker)).stickerUrl)
+        assertNull(PendingRequest(id = "1", initialMessages = listOf(photo)).stickerUrl)
+    }
 }

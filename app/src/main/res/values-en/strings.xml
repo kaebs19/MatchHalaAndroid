@@ -1700,4 +1700,9 @@
     <string name="story_ref_accept_hint">Accept to keep talking, or decline.</string>
     <!-- عارض القصص -->
     <string name="story_more">Story options</string>
+    <!-- الردّ بملصق -->
+    <string name="sticker_label">Sticker</string>
+    <string name="story_reply_sticker">Reply with a sticker</string>
+    <string name="story_reply_sticker_to">Reply to %1$s with a sticker</string>
+    <string name="story_reply_sticker_sent">Sticker sent to %1$s</string>
 </resources>

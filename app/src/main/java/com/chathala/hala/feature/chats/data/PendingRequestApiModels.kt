@@ -35,6 +35,10 @@ data class PendingRequest(
 ) {
     val isStoryReply: Boolean get() = origin == "story_reply"
 
+    /** طلب بدأ بملصق — الخادم لا يعيد imageSource هنا فيُعرف من مسار الملف. */
+    val stickerUrl: String?
+        get() = initialMessages?.firstOrNull { it.type == "image" && it.mediaUrl?.contains("/stickers/") == true }?.mediaUrl
+
     val storyRef: StoryRef?
         get() = if (!isStoryReply) null
         else initialMessages?.firstNotNullOfOrNull { it.storyRef } ?: initialMessage?.storyRef

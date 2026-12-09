@@ -442,7 +442,7 @@ class ChatViewModel(
 
     /** ردّ أُرسل من عارض القصص فوق هذه المحادثة — السوكِت يتجاهل رسائلي. */
     fun onStoryReplied(message: Message) = _state.update {
-        if (message.conversation != conversationId || it.messages.any { m -> m.id == message.id }) it
+        if ((message.conversation ?: conversationId) != conversationId || it.messages.any { m -> m.id == message.id }) it
         else it.copy(messages = it.messages + message)
     }
 
@@ -772,7 +772,8 @@ class ChatViewModel(
                     input = draft?.text.orEmpty(),
                     replyingTo = draft?.reply?.let { reply -> Message(
                         id = reply.id ?: return@let null, content = reply.content, type = reply.type,
-                        sender = MessageSender(name = reply.sender?.name)
+                        sender = MessageSender(id = reply.sender?.id, name = reply.sender?.name),
+                        mediaUrl = reply.mediaUrl, imageSource = reply.imageSource
                     ) },
                     promoWarningCategory = PromoKeywordDetector.getMatchedCategory(draft?.text.orEmpty()),
                     composerReady = true
@@ -826,7 +827,8 @@ class ChatViewModel(
     }
 
     private fun currentDraft() = ChatDraft(_state.value.input, _state.value.replyingTo?.let {
-        MessageReply(id = it.id, content = it.content, type = it.type, sender = MessageReplySender(it.sender?.name))
+        MessageReply(id = it.id, content = it.content, type = it.type, sender = MessageReplySender(it.sender?.id, it.sender?.name),
+            mediaUrl = it.mediaUrl, imageSource = it.imageSource)
     })
 
     private fun persistDraft() {
@@ -1590,18 +1592,18 @@ class ChatViewModel(
 
     /** ملصق من لوحة التحكم — رسالة صورة بـ imageSource «sticker» (الخادم يتحقق من الفئة والاشتراك). */
     fun sendSticker(sticker: com.chathala.hala.feature.stickers.StickerItem) {
+        val reply = _state.value.replyingTo
+        if (reply != null) cancelReply()
         viewModelScope.launch {
-            when (val r = com.chathala.hala.feature.stickers.StickerLibrary.send(conversationId, sticker)) {
+            when (val r = com.chathala.hala.feature.stickers.StickerLibrary.send(conversationId, sticker, replyTo = reply?.id)) {
                 is NetworkResult.Success -> _state.update { s ->
                     if (s.messages.any { it.id == r.data.id }) s else s.copy(messages = s.messages + r.data)
                 }
-                is NetworkResult.Error -> _message.tryEmit(
-                    when (r.code) {
-                        "STICKER_UNAVAILABLE" -> S.get(R.string.sticker_unavailable)
-                        "STICKER_PREMIUM_REQUIRED" -> S.get(R.string.sticker_premium_category)
-                        else -> ErrorMessages.friendly(r)
-                    }
-                ).also { if (r.code == "STICKER_UNAVAILABLE") viewModelScope.launch { com.chathala.hala.feature.stickers.StickerLibrary.refresh(force = true) } }
+                is NetworkResult.Error -> {
+                    // لم يُرسل: يعود شريط الردّ ما لم يبدأ ردّاً آخر
+                    if (reply != null && _state.value.replyingTo == null) startReply(reply)
+                    _message.tryEmit(ErrorMessages.friendly(r))
+                }
             }
         }
     }

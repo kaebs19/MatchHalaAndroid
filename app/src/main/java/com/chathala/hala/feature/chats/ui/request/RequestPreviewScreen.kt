@@ -364,6 +364,15 @@ private fun RequestContent(
             }
         }
 
+        req.stickerUrl?.let { url ->
+            com.chathala.hala.ui.components.HalaAsyncImage(
+                model = url,
+                contentDescription = S.get(R.string.sticker_label),
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                modifier = Modifier.size(120.dp)
+            )
+        }
+
         Spacer(Modifier.weight(1f))
 
         // ── Action buttons (Accept / Reject) ──

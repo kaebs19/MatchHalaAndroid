@@ -9,6 +9,8 @@ import com.chathala.hala.feature.chats.data.Conversation
 import com.chathala.hala.feature.chats.data.ConversationsRepository
 import com.chathala.hala.feature.chats.data.Message
 import com.chathala.hala.feature.chats.data.MessagesRepository
+import com.chathala.hala.feature.stickers.StickerItem
+import com.chathala.hala.feature.stickers.StickerLibrary
 
 sealed interface StoryReplyResult {
     data class Sent(val message: Message) : StoryReplyResult
@@ -18,7 +20,7 @@ sealed interface StoryReplyResult {
 }
 
 /**
- * ردّ نصّي على قصة غيري:
+ * ردّ على قصة غيري، بنصّ أو ملصق:
  * - محادثة مقبولة بيننا ← رسالة فيها مع اقتباس القصة
  * - غير ذلك ← طلب «ردّ على قصتك» ثم الرسالة نفسها فيه
  *
@@ -36,13 +38,32 @@ class StoryReplySender(
     fun clear() = closedOwners.clear()
 
     suspend fun reply(storyId: String, ownerId: String, text: String): StoryReplyResult {
-        // ⚠️ المقبولة من الكاش أولاً: الخادم يرفض الطلب إن أوقف صاحبها الطلبات ولو بيننا محادثة
-        val open = cache.readConversations(cache.sessionId())?.let { acceptedConversationWith(it, ownerId) }
-        val conversationId = open ?: when (val r = conversations.requestStoryReply(ownerId, storyId)) {
+        val conversationId = when (val r = conversationWith(ownerId, storyId)) {
             is NetworkResult.Success -> r.data
             is NetworkResult.Error -> return failure(ownerId, r)
         }
-        return when (val r = messages.sendText(conversationId, text, storyId = storyId)) {
+        return sendText(conversationId, ownerId, storyId, text)
+    }
+
+    suspend fun reply(storyId: String, ownerId: String, sticker: StickerItem): StoryReplyResult {
+        val conversationId = when (val r = conversationWith(ownerId, storyId)) {
+            is NetworkResult.Success -> r.data
+            is NetworkResult.Error -> return failure(ownerId, r)
+        }
+        return when (val r = StickerLibrary.send(conversationId, sticker, storyId = storyId)) {
+            is NetworkResult.Success -> StoryReplyResult.Sent(r.data)
+            is NetworkResult.Error -> failure(ownerId, r)
+        }
+    }
+
+    private suspend fun conversationWith(ownerId: String, storyId: String): NetworkResult<String> {
+        // ⚠️ المقبولة من الكاش أولاً: الخادم يرفض الطلب إن أوقف صاحبها الطلبات ولو بيننا محادثة
+        val open = cache.readConversations(cache.sessionId())?.let { acceptedConversationWith(it, ownerId) }
+        return open?.let { NetworkResult.Success(it) } ?: conversations.requestStoryReply(ownerId, storyId)
+    }
+
+    private suspend fun sendText(conversationId: String, ownerId: String, storyId: String, text: String): StoryReplyResult =
+        when (val r = messages.sendText(conversationId, text, storyId = storyId)) {
             is NetworkResult.Error -> failure(ownerId, r)
             is NetworkResult.Success -> {
                 val (message, promo, locked) = r.data
@@ -54,7 +75,6 @@ class StoryReplySender(
                 }
             }
         }
-    }
 
     private fun failure(ownerId: String, error: NetworkResult.Error): StoryReplyResult =
         if (error.code in CLOSED_CODES) {

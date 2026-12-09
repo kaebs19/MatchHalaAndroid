@@ -64,13 +64,18 @@ fun ChatStickerPanel(
     onEmoji: (String) -> Unit,
     onSticker: ((StickerItem) -> Unit)?,
     onPremiumRequired: () -> Unit = {},
+    /** يبدأ بأول فئة ملصقات متاحة بدل الإيموجي. */
+    startOnStickers: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val categories by StickerLibrary.categories.collectAsState()
     val favoriteIds by StickerLibrary.favoriteIds.collectAsState()
     val recentIds by StickerLibrary.recentIds.collectAsState()
-    var tab by rememberSaveable { mutableStateOf(TAB_EMOJI) }
+    var picked by rememberSaveable { mutableStateOf<String?>(null) }
+    val tab = picked
+        ?: categories.firstOrNull { startOnStickers && onSticker != null && it.premium != true }?.id
+        ?: TAB_EMOJI
     val app = context.applicationContext as com.chathala.hala.HalaApp
     val user by app.userRepository.currentUser.collectAsState(initial = null)
     LaunchedEffect(user?.id) { StickerLibrary.setOwner(user?.id) }
@@ -87,10 +92,10 @@ fun ChatStickerPanel(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Tab(S.get(R.string.sticker_tab_emoji), tab == TAB_EMOJI) { tab = TAB_EMOJI }
-                Tab(S.get(R.string.sticker_tab_favorites), tab == TAB_FAVORITES) { tab = TAB_FAVORITES }
+                Tab(S.get(R.string.sticker_tab_emoji), tab == TAB_EMOJI) { picked = TAB_EMOJI }
+                Tab(S.get(R.string.sticker_tab_favorites), tab == TAB_FAVORITES) { picked = TAB_FAVORITES }
                 categories.forEach { c ->
-                    Tab((if (c.premium == true) "👑 " else "") + c.name, tab == c.id) { tab = c.id }
+                    Tab((if (c.premium == true) "👑 " else "") + c.name, tab == c.id) { picked = c.id }
                 }
             }
             androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
@@ -191,7 +196,7 @@ fun StickerCell(sticker: StickerItem, locked: Boolean, onClick: () -> Unit) {
     ) {
         AsyncImage(
             model = sticker.imageUrl,
-            contentDescription = null,
+            contentDescription = sticker.name ?: S.get(R.string.sticker_label),
             contentScale = ContentScale.Fit,
             modifier = Modifier.fillMaxSize().padding(4.dp).alpha(if (locked) 0.45f else 1f)
         )

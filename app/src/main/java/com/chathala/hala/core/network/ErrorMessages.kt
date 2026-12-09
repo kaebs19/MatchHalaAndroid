@@ -50,6 +50,8 @@ object ErrorMessages {
 
             "IMAGE_NUDITY_BLOCKED" -> S.get(R.string.err_image_under_review)
 
+            "STICKER_UNAVAILABLE" -> S.get(R.string.sticker_unavailable)
+            "STICKER_PREMIUM_REQUIRED" -> S.get(R.string.sticker_premium_category)
             "STORY_UNAVAILABLE" -> S.get(R.string.story_unavailable)
 
             // البلاغ

@@ -369,6 +369,7 @@ private fun RequestListItem(
 
                 // السطر الثاني: معاينة الرسالة إن وُجدت، وإلا نص الحالة — مع شارة "جديد" على الطرف
                 val initial = request.initialMessage?.content?.takeIf { it.isNotBlank() }
+                    ?: request.stickerUrl?.let { S.get(R.string.sticker_label) }
                 if (isSent) {
                     SentStatusLine(request)
                 } else Row(verticalAlignment = Alignment.CenterVertically) {

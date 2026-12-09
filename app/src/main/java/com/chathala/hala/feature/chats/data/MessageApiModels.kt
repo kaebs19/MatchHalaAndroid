@@ -192,8 +192,15 @@ data class MessageReply(
     @Json(name = "_id") val id: String? = null,
     val content: String? = null,
     val type: String? = null,
-    val sender: MessageReplySender? = null
-)
+    val sender: MessageReplySender? = null,
+    val mediaUrl: String? = null,
+    /** لا يعيده الخادم في كل المسارات — انظر [isSticker]. */
+    val imageSource: String? = null
+) {
+    val isSticker: Boolean
+        get() = type == "image" &&
+            (imageSource == "sticker" || com.chathala.hala.feature.stickers.StickerLibrary.stickerForUrl(mediaUrl) != null)
+}
 
 @JsonClass(generateAdapter = true)
 data class MessageReplySender(

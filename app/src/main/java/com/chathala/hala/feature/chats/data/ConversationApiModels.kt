@@ -80,6 +80,8 @@ data class LastMessage(
 data class InitialMessage(
     val content: String? = null,
     val storyRef: StoryRef? = null,
+    val type: String? = null,
+    val mediaUrl: String? = null,
     val createdAt: String? = null
 )
 

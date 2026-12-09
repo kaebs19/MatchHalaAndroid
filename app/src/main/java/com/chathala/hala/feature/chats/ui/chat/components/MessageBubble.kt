@@ -154,6 +154,14 @@ fun MessageBubble(
                     onOpen = { onOpenStory(ref) }
                 )
             }
+            message.replyTo?.let { replyTo ->
+                ReplyQuoteAbove(
+                    reply = replyTo,
+                    isMine = isMine,
+                    quotedMine = replyTo.sender?.id != null && replyTo.sender.id == currentUserId,
+                    onTap = { replyTo.id?.let(onReplyTap) }
+                )
+            }
             StickerMessage(message, isMine, isPending, onLongPress = { onLongPress(message) }, modifier = Modifier)
         }
         return
@@ -426,7 +434,8 @@ private fun ReplyQuoteAbove(
         else -> S.get(R.string.reply_to_their_message)
     }
     val (icon, text) = when (reply.type) {
-        "image" -> Icons.Filled.Image to S.get(R.string.msg_type_photo)
+        "image" -> if (reply.isSticker) null to S.get(R.string.sticker_label)
+            else Icons.Filled.Image to S.get(R.string.msg_type_photo)
         "audio" -> Icons.Filled.Mic to S.get(R.string.msg_type_audio)
         "video" -> Icons.Filled.Videocam to S.get(R.string.reply_type_video)
         else -> {
@@ -481,6 +490,15 @@ private fun ReplyQuoteAbove(
                     .padding(horizontal = 12.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                if (reply.isSticker) {
+                    HalaAsyncImage(
+                        model = reply.mediaUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(30.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                }
                 if (icon != null) {
                     Icon(icon, null, tint = onSurface.copy(alpha = 0.7f), modifier = Modifier.size(13.dp))
                     Spacer(Modifier.width(5.dp))
@@ -1187,7 +1205,8 @@ private fun StickerMessage(
     ) {
         HalaAsyncImage(
             model = message.mediaUrl,
-            contentDescription = null,
+            contentDescription = com.chathala.hala.feature.stickers.StickerLibrary.stickerForUrl(message.mediaUrl)?.name
+                ?: S.get(R.string.sticker_label),
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .padding(horizontal = 6.dp)

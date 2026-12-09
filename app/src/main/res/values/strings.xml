@@ -1778,4 +1778,9 @@
     <string name="story_ref_accept_hint">اقبل الطلب لتكمل الحديث معه، أو ارفضه.</string>
     <!-- عارض القصص -->
     <string name="story_more">خيارات القصة</string>
+    <!-- الردّ بملصق -->
+    <string name="sticker_label">ملصق</string>
+    <string name="story_reply_sticker">ردّ بملصق</string>
+    <string name="story_reply_sticker_to">ردّ بملصق على %1$s</string>
+    <string name="story_reply_sticker_sent">أُرسل ملصقك إلى %1$s</string>
 </resources>

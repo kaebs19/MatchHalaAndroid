@@ -87,7 +87,7 @@ fun ReplyPreviewBar(
 }
 
 private fun preview(msg: Message): String = when (msg.type) {
-    "image" -> S.get(R.string.msg_type_photo)
+    "image" -> if (msg.imageSource == "sticker") S.get(R.string.sticker_label) else S.get(R.string.msg_type_photo)
     "audio" -> S.get(R.string.msg_type_voice)
     "video" -> S.get(R.string.msg_type_video)
     else -> msg.content?.takeIf { it.isNotBlank() } ?: "…"
