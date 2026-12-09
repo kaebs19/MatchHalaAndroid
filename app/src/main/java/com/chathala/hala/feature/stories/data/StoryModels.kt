@@ -24,6 +24,8 @@ data class Story(
     val screenshotCount: Int? = null,
     val reactionCount: Int? = null,
     val held: Boolean? = null,
+    /** nudity (الفحص التلقائي) | reports (بلاغات). */
+    val heldReason: String? = null,
     // للمشاهد فقط
     val viewed: Boolean? = null,
     /** تفاعلي مع القصة (إيموجي) أو null. */

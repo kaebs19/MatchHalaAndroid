@@ -391,7 +391,13 @@ private fun StoryViewerContent(
                     if (isMine && current.isHeld) {
                         Spacer(Modifier.height(10.dp))
                         Text(
-                            S.get(R.string.story_held_banner),
+                            S.get(
+                                when (current.heldReason) {
+                                    "nudity" -> R.string.story_held_banner_nudity
+                                    "reports" -> R.string.story_held_banner_reports
+                                    else -> R.string.story_held_banner
+                                }
+                            ),
                             color = Color.White,
                             fontSize = 13.sp,
                             modifier = Modifier

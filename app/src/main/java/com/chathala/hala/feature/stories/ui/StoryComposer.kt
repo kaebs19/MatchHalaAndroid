@@ -207,9 +207,13 @@ fun StoryComposerHost(
                 // عدة صور تُرفع واحدة تلو الأخرى، وبطاقة رفع بحلقة تقدّم في الشريط
                 app.appScopeLaunch {
                     var published = 0
+                    var held = false
                     for (photo in photos) {
                         when (val r = manager.publishImage(photo.jpeg, photo.locationTag, photo.caption)) {
-                            is NetworkResult.Success -> published++
+                            is NetworkResult.Success -> {
+                                published++
+                                held = held || r.data.story.isHeld
+                            }
                             is NetworkResult.Error -> {
                                 handleError(r)
                                 break
@@ -218,7 +222,7 @@ fun StoryComposerHost(
                     }
                     if (published > 0) {
                         onPublished()
-                        context.showToast(S.get(R.string.story_published))
+                        context.showToast(S.get(if (held) R.string.story_posted_held else R.string.story_published))
                     }
                 }
             }
@@ -235,7 +239,7 @@ fun StoryComposerHost(
                     is NetworkResult.Success -> {
                         state.textComposer = false
                         onPublished()
-                        context.showToast(S.get(R.string.story_published))
+                        context.showToast(S.get(if (r.data.story.isHeld) R.string.story_posted_held else R.string.story_published))
                         null
                     }
                     is NetworkResult.Error -> {
