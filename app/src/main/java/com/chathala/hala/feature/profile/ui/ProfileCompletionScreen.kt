@@ -165,6 +165,24 @@ fun ProfileCompletionScreen(
             }
         }
 
+        val save: (Boolean) -> Unit = { nudityConfirmed ->
+            viewModel.save(
+                context = context,
+                birthDate = birthDate!!,
+                gender = gender!!,
+                country = country!!.code,
+                interestKeys = interests.toList(),
+                defaultAvatar = selectedAvatar,
+                uploadUri = uploadedUri,
+                nudityConfirmed = nudityConfirmed
+            )
+        }
+        if (state.nudityWarning) {
+            com.chathala.hala.feature.profile.ui.components.NudityWarningDialog(
+                onBack = viewModel::dismissNudityWarning,
+                onConfirm = { save(true) }
+            )
+        }
         FormError(state.saveError)
 
         Spacer(Modifier.height(32.dp))
@@ -179,15 +197,7 @@ fun ProfileCompletionScreen(
                 interestsError = if (interests.isEmpty()) errInterests else null
 
                 if (birthError == null && genderError == null && countryError == null && interestsError == null) {
-                    viewModel.save(
-                        context = context,
-                        birthDate = birthDate!!,
-                        gender = gender!!,
-                        country = country!!.code,
-                        interestKeys = interests.toList(),
-                        defaultAvatar = selectedAvatar,
-                        uploadUri = uploadedUri
-                    )
+                    save(false)
                 }
             }
         )

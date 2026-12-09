@@ -34,6 +34,8 @@ data class EditProfileState(
     val availableInterests: List<Interest> = emptyList(),
     val saving: Boolean = false,
     val saved: Boolean = false,
+    /** صورة اشتبه بها الفحص وتنتظر «تراجع» أو «متأكد». */
+    val nudityWarning: MultipartBody.Part? = null,
     val uploading: Boolean = false,
     val error: String? = null,
 
@@ -142,16 +144,27 @@ class EditProfileViewModel(
         it.copy(interests = next)
     }
 
-    fun uploadPhoto(part: MultipartBody.Part) {
+    fun dismissNudityWarning() = _state.update { it.copy(nudityWarning = null) }
+
+    fun confirmNudityWarning() {
+        val part = _state.value.nudityWarning ?: return
+        dismissNudityWarning()
+        uploadPhoto(part, nudityConfirmed = true)
+    }
+
+    fun uploadPhoto(part: MultipartBody.Part, nudityConfirmed: Boolean = false) {
         if (_state.value.uploading) return
         _state.update { it.copy(uploading = true) }
         viewModelScope.launch {
-            when (val r = profileRepo.uploadProfileImage(part)) {
+            when (val r = profileRepo.uploadProfileImage(part, nudityConfirmed)) {
                 is NetworkResult.Success -> {
                     userRepo.refresh()
                     _message.tryEmit(S.get(R.string.profile_photo_updated))
                 }
-                is NetworkResult.Error -> _message.tryEmit(ErrorMessages.friendly(r))
+                is NetworkResult.Error ->
+                    if (r.code == com.chathala.hala.feature.profile.ui.components.NUDITY_WARNING_CODE) {
+                        _state.update { it.copy(nudityWarning = part) }
+                    } else _message.tryEmit(ErrorMessages.friendly(r))
             }
             _state.update { it.copy(uploading = false) }
         }

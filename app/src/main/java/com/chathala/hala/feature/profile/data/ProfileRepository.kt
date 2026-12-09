@@ -36,11 +36,15 @@ class ProfileRepository(
             api.getMyStats(bearer = "Bearer $token").data ?: MyStatsData()
         }
 
-    suspend fun uploadProfileImage(part: MultipartBody.Part): NetworkResult<String> =
+    suspend fun uploadProfileImage(part: MultipartBody.Part, nudityConfirmed: Boolean = false): NetworkResult<String> =
         safeApiCall {
             val token = storage.token.first()
                 ?: throw IllegalStateException(S.get(R.string.err_no_session_signin))
-            val resp = api.uploadProfileImage(bearer = "Bearer $token", profileImage = part)
+            val resp = api.uploadProfileImage(
+                bearer = "Bearer $token",
+                profileImage = part,
+                nudityConfirmed = if (nudityConfirmed) com.chathala.hala.core.util.MediaUploadHelper.plainText("1") else null
+            )
             S.serverOr(resp.message, R.string.profile_photo_uploaded)
         }
 

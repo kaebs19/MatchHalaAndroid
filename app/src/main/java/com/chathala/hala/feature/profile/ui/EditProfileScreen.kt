@@ -113,6 +113,13 @@ fun EditProfileScreen(
     }
     BackHandler(enabled = true, onBack = handleBack)
 
+    if (state.nudityWarning != null) {
+        com.chathala.hala.feature.profile.ui.components.NudityWarningDialog(
+            onBack = viewModel::dismissNudityWarning,
+            onConfirm = viewModel::confirmNudityWarning
+        )
+    }
+
     if (showDiscardDialog) {
         AlertDialog(
             onDismissRequest = { showDiscardDialog = false },

@@ -22,6 +22,8 @@ data class ProfileCompletionState(
     val interests: List<Interest> = emptyList(),
     val interestsError: String? = null,
 
+    val nudityWarning: Boolean = false,
+
     val saving: Boolean = false,
     val saveError: String? = null,
     val saved: Boolean = false
@@ -60,18 +62,26 @@ class ProfileCompletionViewModel(
         country: String,
         interestKeys: List<String>,
         defaultAvatar: String?,
-        uploadUri: android.net.Uri?
+        uploadUri: android.net.Uri?,
+        nudityConfirmed: Boolean = false
     ) {
-        _state.update { it.copy(saving = true, saveError = null) }
+        _state.update { it.copy(saving = true, saveError = null, nudityWarning = false) }
         viewModelScope.launch {
             // 1) رفع صورة المستخدم إن اختارها (تُحدّث profileImage على الخادم)
             if (uploadUri != null) {
                 val part = com.chathala.hala.core.util.MediaUploadHelper
                     .uriToImagePart(context, uploadUri, fieldName = "profileImage")
                 if (part != null) {
-                    when (val up = profileRepo.uploadProfileImage(part)) {
+                    when (val up = profileRepo.uploadProfileImage(part, nudityConfirmed)) {
                         is NetworkResult.Error -> {
-                            _state.update { it.copy(saving = false, saveError = up.message) }
+                            val warned = up.code == com.chathala.hala.feature.profile.ui.components.NUDITY_WARNING_CODE
+                            _state.update {
+                                it.copy(
+                                    saving = false,
+                                    nudityWarning = warned,
+                                    saveError = if (warned) null else com.chathala.hala.core.network.ErrorMessages.friendly(up)
+                                )
+                            }
                             return@launch
                         }
                         else -> Unit
@@ -98,6 +108,8 @@ class ProfileCompletionViewModel(
             }
         }
     }
+
+    fun dismissNudityWarning() = _state.update { it.copy(nudityWarning = false) }
 
     fun clearSaved() {
         _state.update { it.copy(saved = false) }
