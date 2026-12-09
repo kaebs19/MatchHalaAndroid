@@ -1670,4 +1670,19 @@
     <string name="story_text_premium">النص على القصة ميزة لمشتركي هلا+</string>
     <string name="story_text_hint">اكتب نصّك هنا</string>
     <string name="story_text_add">إضافة</string>
+    <!-- إخفاء نصّ الرسائل -->
+    <string name="chats_new_message">رسالة جديدة</string>
+    <string name="chats_new_messages">رسائل جديدة</string>
+    <string name="chats_received">استُلمت</string>
+    <string name="chats_sent">أُرسلت</string>
+    <string name="chats_delivered">وصلت</string>
+    <string name="chats_opened">فُتحت</string>
+    <string name="chats_message">رسالة</string>
+    <string name="chats_draft">مسودة</string>
+    <string name="chats_draft_with_text">مسودة: %1$s</string>
+    <string name="msg_type_location">📍 موقع</string>
+    <string name="privacy_message_text">إظهار نصّ الرسائل في القائمة</string>
+    <string name="privacy_message_text_desc">عند الإيقاف تظهر حالة الرسالة فقط، مثل «رسالة جديدة» أو «فُتحت». على هذا الجهاز فقط</string>
+    <string name="notif_message_text_title">إظهار نصّ الرسالة</string>
+    <string name="notif_message_text_desc">عند الإيقاف يظهر اسم المرسل و«رسالة جديدة» فقط</string>
 </resources>

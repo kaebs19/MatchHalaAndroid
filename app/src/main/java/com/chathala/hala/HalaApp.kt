@@ -28,7 +28,11 @@ import com.chathala.hala.feature.user.data.UserRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
@@ -201,6 +205,7 @@ class HalaApp : Application(), coil.ImageLoaderFactory {
         })
     }
 
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     override fun onCreate() {
         super.onCreate()
         trackForeground()
@@ -316,6 +321,14 @@ class HalaApp : Application(), coil.ImageLoaderFactory {
                 // آمن للتكرار: connect() يعود فوراً إن كان العميل جاهزاً.
                 if (user != null) billingManager.connect()
             }
+            .launchIn(appScope)
+
+        // الشريط الداخلي يتبع مفتاح «إظهار نصّ الرسالة» للحساب الحالي
+        userRepository.currentUser
+            .map { it?.id }
+            .distinctUntilChanged()
+            .flatMapLatest { id -> if (id == null) flowOf(false) else appPreferences.showMessageTextInAlerts(id) }
+            .onEach(com.chathala.hala.feature.push.InAppAlerts::setShowMessageText)
             .launchIn(appScope)
 
         HalaNotificationChannels.registerAll(this)

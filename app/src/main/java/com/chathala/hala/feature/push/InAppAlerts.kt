@@ -48,6 +48,12 @@ object InAppAlerts {
     var appInForeground: Boolean = false
         internal set
 
+    /** نصّ الرسالة ظاهر في الشريط؟ — يتبع `messageText` للحساب الحالي، ومخفيّ حتى يُعرف. */
+    private val _showMessageText = MutableStateFlow(false)
+    val showMessageText: StateFlow<Boolean> = _showMessageText.asStateFlow()
+
+    fun setShowMessageText(show: Boolean) { _showMessageText.value = show }
+
     fun setActiveConversation(id: String?) {
         activeConversationId = id
         // مغادرة الشريط الحاليّ إن كان لنفس المحادثة التي فُتحت للتوّ.

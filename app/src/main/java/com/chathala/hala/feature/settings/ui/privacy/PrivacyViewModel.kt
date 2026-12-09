@@ -6,14 +6,17 @@ import androidx.lifecycle.viewModelScope
 import com.chathala.hala.HalaApp
 import com.chathala.hala.core.network.ErrorMessages
 import com.chathala.hala.core.network.NetworkResult
+import com.chathala.hala.core.storage.AppPreferences
 import com.chathala.hala.feature.settings.data.PrivacySettingsData
 import com.chathala.hala.feature.settings.data.SettingsRepository
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -24,7 +27,18 @@ data class PrivacyUiState(
     val updating: Boolean = false
 )
 
-class PrivacyViewModel(private val repo: SettingsRepository) : ViewModel() {
+class PrivacyViewModel(
+    private val repo: SettingsRepository,
+    private val prefs: AppPreferences
+) : ViewModel() {
+
+    /** على الجهاز فقط — لا علاقة له بالخادم. */
+    val showMessageText: StateFlow<Boolean> = prefs.showMessageTextInList
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun toggleMessageText(value: Boolean) {
+        viewModelScope.launch { prefs.setShowMessageTextInList(value) }
+    }
 
     private val _state = MutableStateFlow(PrivacyUiState())
     val state: StateFlow<PrivacyUiState> = _state.asStateFlow()
@@ -104,7 +118,7 @@ class PrivacyViewModel(private val repo: SettingsRepository) : ViewModel() {
                 extras: androidx.lifecycle.viewmodel.CreationExtras
             ): T {
                 val app = extras[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as HalaApp
-                return PrivacyViewModel(app.settingsRepository) as T
+                return PrivacyViewModel(app.settingsRepository, app.appPreferences) as T
             }
         }
     }

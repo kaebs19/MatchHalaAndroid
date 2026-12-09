@@ -40,7 +40,7 @@ class ChatComposerStorage internal constructor(
     val draftSaveFailures = _draftSaveFailures.asSharedFlow()
 
     private val ownerKey = stringPreferencesKey("session_owner")
-    private fun draftKey(conversationId: String) = stringPreferencesKey("draft_$conversationId")
+    private fun draftKey(conversationId: String) = stringPreferencesKey(DRAFT_PREFIX + conversationId)
     private fun outboxKey(conversationId: String) = stringPreferencesKey("outbox_$conversationId")
 
     // Start in caller order; the application scope lets the final keystroke survive navigation.
@@ -65,6 +65,16 @@ class ChatComposerStorage internal constructor(
     suspend fun readDraft(sessionId: String?, conversationId: String): ChatDraft? = tokens.withSession(sessionId) {
         val prefs = dataStore.dataFirst()
         if (prefs[ownerKey] == sessionId) prefs[draftKey(conversationId)]?.let(draftAdapter::fromJson) else null
+    }
+
+    /** مسودات الجلسة الحالية: معرّف المحادثة ← نصّها (للصفّ في قائمة المحادثات). */
+    fun drafts(sessionId: String?): Flow<Map<String, String>> = dataStore.data.map { prefs ->
+        if (sessionId == null || prefs[ownerKey] != sessionId) return@map emptyMap()
+        prefs.asMap().mapNotNull { (key, value) ->
+            if (!key.name.startsWith(DRAFT_PREFIX)) return@mapNotNull null
+            val text = runCatching { draftAdapter.fromJson(value as String) }.getOrNull()?.text
+            if (text.isNullOrBlank()) null else key.name.removePrefix(DRAFT_PREFIX) to text
+        }.toMap()
     }
 
     fun outgoing(sessionId: String, conversationId: String): Flow<List<OutgoingMessage>> = dataStore.data.map { prefs ->
@@ -111,5 +121,7 @@ class ChatComposerStorage internal constructor(
     private fun readEntries(prefs: Preferences, conversationId: String): List<OutgoingMessage> =
         prefs[outboxKey(conversationId)]?.let(outgoingAdapter::fromJson).orEmpty()
 }
+
+private const val DRAFT_PREFIX = "draft_"
 
 private suspend fun DataStore<Preferences>.dataFirst(): Preferences = data.first()

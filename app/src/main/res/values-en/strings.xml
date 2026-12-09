@@ -1592,4 +1592,19 @@
     <string name="story_text_premium">Text on stories is a Hala+ feature</string>
     <string name="story_text_hint">Type your text</string>
     <string name="story_text_add">Add</string>
+    <!-- إخفاء نصّ الرسائل -->
+    <string name="chats_new_message">New message</string>
+    <string name="chats_new_messages">New messages</string>
+    <string name="chats_received">Received</string>
+    <string name="chats_sent">Sent</string>
+    <string name="chats_delivered">Delivered</string>
+    <string name="chats_opened">Opened</string>
+    <string name="chats_message">Message</string>
+    <string name="chats_draft">Draft</string>
+    <string name="chats_draft_with_text">Draft: %1$s</string>
+    <string name="msg_type_location">📍 Location</string>
+    <string name="privacy_message_text">Show message text in the chat list</string>
+    <string name="privacy_message_text_desc">When off, only the message status is shown, such as “New message” or “Opened”. On this device only</string>
+    <string name="notif_message_text_title">Show message text</string>
+    <string name="notif_message_text_desc">When off, only the sender’s name and “New message” are shown</string>
 </resources>

@@ -99,7 +99,9 @@ data class NotificationPrefsData(
     val invitations: Boolean = true,
     val messages: Boolean = true,
     val profileVisits: Boolean = true,
-    val appAlerts: Boolean = true
+    val appAlerts: Boolean = true,
+    /** نصّ الرسالة ظاهر في الإشعار — الخادم يُخفيه افتراضياً. */
+    val messageText: Boolean = false
 )
 
 /** يُرسَل مفتاح واحد فقط في كل تحديث (الباقي null = لا يتغيّر). */
@@ -109,7 +111,8 @@ data class UpdateNotificationPrefRequest(
     val invitations: Boolean? = null,
     val messages: Boolean? = null,
     val profileVisits: Boolean? = null,
-    val appAlerts: Boolean? = null
+    val appAlerts: Boolean? = null,
+    val messageText: Boolean? = null
 )
 
 @JsonClass(generateAdapter = true)

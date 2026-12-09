@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChatBubble
+import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.NotificationsOff
@@ -40,6 +42,9 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.chathala.hala.feature.chats.data.Conversation
 import com.chathala.hala.feature.chats.data.DELETED_ACCOUNT_NAME
+import com.chathala.hala.feature.chats.data.hiddenMessageLabel
+import com.chathala.hala.feature.chats.data.hidesMessageText
+import com.chathala.hala.feature.chats.data.isLocationMessage
 import com.chathala.hala.feature.chats.data.isOtherAccountDeleted
 import com.chathala.hala.feature.chats.data.otherParticipant
 import com.chathala.hala.feature.notifications.util.NotificationFormat
@@ -50,6 +55,8 @@ import com.chathala.hala.ui.components.HalaAsyncImage
 fun ConversationRow(
     conversation: Conversation,
     currentUserId: String?,
+    showMessageText: Boolean = false,
+    draft: String? = null,
     isMuted: Boolean = false,
     isPinned: Boolean = false,
     onClick: () -> Unit,
@@ -175,22 +182,56 @@ fun ConversationRow(
             // الصف السفلي: ✓✓ + preview + badge
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val senderId = lastMessage?.sender
-                if (senderId != null && currentUserId != null && senderId == currentUserId) {
+                val mine = senderId != null && currentUserId != null && senderId == currentUserId
+                val hidden = lastMessage != null &&
+                    hidesMessageText(lastMessage.type, lastMessage.content, showMessageText)
+                if (draft != null) {
+                    Text(
+                        text = if (showMessageText) S.get(R.string.chats_draft_with_text, draft.trim())
+                        else S.get(R.string.chats_draft),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.error,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (unread > 0) {
+                        Spacer(Modifier.size(8.dp))
+                        UnreadBadge(count = unread)
+                    }
+                    return@Row
+                }
+                if (mine) {
                     ReadStatusIcon(
                         isRead = lastMessage.isRead == true || lastMessage.status == "read",
                         isDelivered = lastMessage.isDelivered == true || lastMessage.status == "delivered"
                     )
                     Spacer(Modifier.size(4.dp))
                 }
+                val isNew = hidden && !mine && unread > 0
+                if (hidden && !mine) {
+                    // ممتلئة = جديدة، مفرّغة = استُلمت وقُرئت
+                    Icon(
+                        imageVector = if (isNew) Icons.Filled.ChatBubble else Icons.Filled.ChatBubbleOutline,
+                        contentDescription = null,
+                        tint = if (isNew) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Spacer(Modifier.size(6.dp))
+                }
                 Text(
-                    text = previewText(lastMessage?.type, lastMessage?.content, conversation),
+                    text = if (hidden) S.get(hiddenMessageLabel(lastMessage!!, mine, unread))
+                    else previewText(lastMessage?.type, lastMessage?.content, conversation, showMessageText),
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontWeight = if (unread > 0) FontWeight.SemiBold else FontWeight.Normal
+                        fontWeight = if (isNew) FontWeight.Bold
+                        else if (unread > 0) FontWeight.SemiBold else FontWeight.Normal
                     ),
-                    color = if (unread > 0)
-                        MaterialTheme.colorScheme.onBackground
-                    else
-                        MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = when {
+                        isNew -> MaterialTheme.colorScheme.primary
+                        unread > 0 && !hidden -> MaterialTheme.colorScheme.onBackground
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                     maxLines = 1,
                     modifier = Modifier.weight(1f)
                 )
@@ -325,15 +366,19 @@ private fun ReadStatusIcon(isRead: Boolean, isDelivered: Boolean = false) {
 private fun previewText(
     type: String?,
     content: String?,
-    conv: Conversation
+    conv: Conversation,
+    showText: Boolean
 ): String = when (type) {
     "image" -> S.get(R.string.msg_type_photo)
-    "audio" -> S.get(R.string.msg_type_voice)
+    "audio", "voice" -> S.get(R.string.msg_type_voice)
     "video" -> S.get(R.string.msg_type_video)
     "file" -> S.get(R.string.msg_type_file)
     "system" -> S.get(R.string.chat_update_placeholder)
-    else -> content?.takeIf { it.isNotBlank() }
+    else -> if (isLocationMessage(content)) S.get(R.string.msg_type_location)
+    else content?.takeIf { it.isNotBlank() }
+        // لا رسالة بعد: رسالة الطلب — كلام خاص أيضاً
         ?: conv.initialMessage?.content?.takeIf { it.isNotBlank() }
+            ?.let { if (showText) it else S.get(R.string.chats_message) }
         ?: S.get(R.string.chat_start)
 }
 

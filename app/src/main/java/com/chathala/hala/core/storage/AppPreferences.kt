@@ -199,6 +199,33 @@ class AppPreferences(private val context: Context) {
         }
     }
 
+    // ── نصّ الرسائل في القائمة والتنبيهات ──
+
+    private val listMessageTextKey = booleanPreferencesKey("chats_show_message_text")
+
+    /** نصّ آخر رسالة في قائمة المحادثات — مخفيّ افتراضياً (كسناب)، على الجهاز فقط. */
+    val showMessageTextInList: Flow<Boolean> = context.appPrefs.data.map {
+        it[listMessageTextKey] ?: false
+    }
+
+    suspend fun setShowMessageTextInList(show: Boolean) {
+        context.appPrefs.edit { it[listMessageTextKey] = show }
+    }
+
+    private fun alertTextKey(userId: String) = booleanPreferencesKey("alerts_show_message_text_$userId")
+
+    /**
+     * نسخة محلية لكل حساب من `notificationPreferences.messageText` — للشريط الداخلي الذي
+     * يأتي من السوكت بالنصّ كاملاً (الـ push يُخفيه الخادم). غير معروف = مخفيّ.
+     */
+    fun showMessageTextInAlerts(userId: String): Flow<Boolean> = context.appPrefs.data.map {
+        it[alertTextKey(userId)] ?: false
+    }
+
+    suspend fun setShowMessageTextInAlerts(userId: String, show: Boolean) {
+        context.appPrefs.edit { it[alertTextKey(userId)] = show }
+    }
+
     // ── كاش الكلمات الترويجية الديناميكية ──
 
     private val promoKeywordsCacheKey = stringPreferencesKey("promo_keywords_cache")

@@ -170,6 +170,8 @@ fun ChatsScreen(
                                     },
                                     conversation = conv,
                                     currentUserId = state.currentUserId,
+                                    showMessageText = state.showMessageText,
+                                    draft = state.drafts[conv.id],
                                     isMuted = conv.id in state.mutedConversationIds,
                                     isPinned = isPinned,
                                     onClick = {

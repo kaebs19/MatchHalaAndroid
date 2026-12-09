@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chathala.hala.R
 import com.chathala.hala.core.i18n.S
 import com.chathala.hala.ui.components.HalaAsyncImage
+import com.chathala.hala.feature.chats.data.isLocationMessage
 import kotlinx.coroutines.delay
 
 /** كم يبقى الشريط ظاهراً قبل أن ينزوي وحده. */
@@ -58,6 +59,7 @@ fun InAppMessageBanner(
     modifier: Modifier = Modifier
 ) {
     val alert by InAppAlerts.current.collectAsStateWithLifecycle()
+    val showText by InAppAlerts.showMessageText.collectAsStateWithLifecycle()
 
     // المؤقّت مرتبط بمعرّف الرسالة: وصول رسالة أخرى يستبدل الشريط ويُعيد العدّ
     // من الصفر بدل أن يرث ما تبقّى من عمر سابقتها.
@@ -122,7 +124,7 @@ fun InAppMessageBanner(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = previewOf(shown),
+                        text = previewOf(shown, showText),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
@@ -136,11 +138,13 @@ fun InAppMessageBanner(
 
 /** نفس تسميات معاينة آخر رسالة في قائمة المحادثات، حتى لا يختلف وصف النوع بين الشاشتين. */
 @Composable
-private fun previewOf(alert: InAppMessageAlert): String = when (alert.type) {
+private fun previewOf(alert: InAppMessageAlert, showText: Boolean): String = when (alert.type) {
     "image" -> S.get(R.string.msg_type_photo)
-    "audio" -> S.get(R.string.msg_type_voice)
+    "audio", "voice" -> S.get(R.string.msg_type_voice)
     "video" -> S.get(R.string.msg_type_video)
     "file" -> S.get(R.string.msg_type_file)
     "system" -> S.get(R.string.chat_update_placeholder)
-    else -> alert.content?.takeIf { it.isNotBlank() } ?: S.get(R.string.chat_start)
+    else -> if (!showText && !isLocationMessage(alert.content)) S.get(R.string.chats_new_message)
+    else if (isLocationMessage(alert.content)) S.get(R.string.msg_type_location)
+    else alert.content?.takeIf { it.isNotBlank() } ?: S.get(R.string.chat_start)
 }

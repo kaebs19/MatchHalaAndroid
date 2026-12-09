@@ -49,7 +49,11 @@ data class ChatsUiState(
     val searchOpen: Boolean = false,
     val searchQuery: String = "",
     val actionTarget: Conversation? = null,
-    val processingIds: Set<String> = emptySet()
+    val processingIds: Set<String> = emptySet(),
+    /** نصّ آخر رسالة ظاهر في الصفّ؟ — مخفيّ افتراضياً. */
+    val showMessageText: Boolean = false,
+    /** معرّف المحادثة ← نصّ مسودتها. */
+    val drafts: Map<String, String> = emptyMap()
 ) {
     /**
      * المحادثات الظاهرة في القائمة الرئيسية: المقبولة + المنتهية (cancelled).
@@ -93,7 +97,9 @@ class ChatsViewModel(
     private val cache: ChatsCacheStorage,
     private val blocking: BlockingRepository,
     private val reporting: ReportRepository,
-    private val sendCoordinator: com.chathala.hala.feature.chats.data.ChatSendCoordinator
+    private val sendCoordinator: com.chathala.hala.feature.chats.data.ChatSendCoordinator,
+    private val prefs: com.chathala.hala.core.storage.AppPreferences,
+    private val composer: com.chathala.hala.feature.chats.data.ChatComposerStorage
 ) : ViewModel() {
 
     private val cacheSession = viewModelScope.async(start = CoroutineStart.UNDISPATCHED) { cache.sessionId() }
@@ -161,6 +167,13 @@ class ChatsViewModel(
         cache.pinnedIds
             .onEach { ids -> _state.update { it.copy(pinnedIds = ids) } }
             .launchIn(viewModelScope)
+
+        prefs.showMessageTextInList
+            .onEach { show -> _state.update { it.copy(showMessageText = show) } }
+            .launchIn(viewModelScope)
+        viewModelScope.launch {
+            composer.drafts(cacheSession.await()).collect { d -> _state.update { it.copy(drafts = d) } }
+        }
 
         load()
         refreshPendingBadge()
@@ -469,7 +482,9 @@ class ChatsViewModel(
                     cache = app.chatsCacheStorage,
                     blocking = app.blockingRepository,
                     reporting = app.reportRepository,
-                    sendCoordinator = app.chatSendCoordinator
+                    sendCoordinator = app.chatSendCoordinator,
+                    prefs = app.appPreferences,
+                    composer = app.chatComposerStorage
                 ) as T
             }
         }

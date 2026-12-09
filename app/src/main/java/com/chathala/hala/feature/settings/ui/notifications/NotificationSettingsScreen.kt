@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.MarkChatUnread
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -125,6 +126,14 @@ fun NotificationSettingsScreen(
                                     checked = d.messages,
                                     enabled = enabled,
                                     onChange = { viewModel.toggle(NotifPrefKey.MESSAGES, it) }
+                                )
+                                if (d.messages) NotifToggle(
+                                    icon = Icons.Filled.Sms,
+                                    title = S.get(R.string.notif_message_text_title),
+                                    subtitle = S.get(R.string.notif_message_text_desc),
+                                    checked = d.messageText,
+                                    enabled = enabled,
+                                    onChange = { viewModel.toggle(NotifPrefKey.MESSAGE_TEXT, it) }
                                 )
                                 NotifToggle(
                                     icon = Icons.Filled.Visibility,

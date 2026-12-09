@@ -43,6 +43,7 @@ fun PrivacyScreen(
     viewModel: PrivacyViewModel = viewModel(factory = PrivacyViewModel.Factory)
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val showMessageText by viewModel.showMessageText.collectAsStateWithLifecycle()
     val snackbarHost = rememberHalaSnackbarHost()
 
     LaunchedEffect(Unit) {
@@ -84,6 +85,13 @@ fun PrivacyScreen(
                             checked = d.stealthMode == true,
                             enabled = !state.updating,
                             onChange = viewModel::toggleStealth
+                        )
+                        ToggleRow(
+                            title = S.get(R.string.privacy_message_text),
+                            subtitle = S.get(R.string.privacy_message_text_desc),
+                            checked = showMessageText,
+                            enabled = true,
+                            onChange = viewModel::toggleMessageText
                         )
                         FriendRequestsSelector(
                             selected = d.friendRequests ?: "everyone",
