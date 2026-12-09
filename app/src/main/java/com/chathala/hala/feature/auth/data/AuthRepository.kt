@@ -96,6 +96,13 @@ class AuthRepository(
             resp
         }
 
+    suspend fun reactivate(reactivationToken: String): NetworkResult<AuthResponse> =
+        safeApiCall {
+            val resp = api.reactivate(ReactivateRequest(reactivationToken))
+            persistAuth(resp)
+            resp
+        }
+
     suspend fun forgotPassword(email: String): NetworkResult<String> =
         safeApiCall {
             val resp = api.forgotPassword(ForgotPasswordRequest(email.trim()))

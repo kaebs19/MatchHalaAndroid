@@ -81,6 +81,9 @@ interface ApiService {
     @POST("api/auth/reset-password")
     suspend fun resetPassword(@Body body: ResetPasswordRequest): SimpleResponse
 
+    @POST("api/auth/reactivate")
+    suspend fun reactivate(@Body body: com.chathala.hala.feature.auth.data.ReactivateRequest): AuthResponse
+
     @POST("api/auth/google")
     suspend fun googleAuth(@Body body: GoogleAuthRequest): AuthResponse
 
@@ -127,7 +130,11 @@ interface ApiService {
     @PUT("api/auth/upload-profile-image")
     suspend fun uploadProfileImage(
         @Header("Authorization") bearer: String,
-        @Part profileImage: MultipartBody.Part
+        @Part profileImage: MultipartBody.Part,
+        /** «1» بعد تحذير اشتباه العُري وضغط «متأكد» — وإلا null. */
+        @Part("nudityConfirmed") nudityConfirmed: okhttp3.RequestBody? = null,
+        /** ندعم التحذير ← الخادم يردّ 409 IMAGE_NUDITY_WARNING بدل «قيد المراجعة». */
+        @Header("X-Supports-Nudity-Warning") supportsNudityWarning: String = "1"
     ): UpdateProfileResponse
 
     @retrofit2.http.DELETE("api/auth/profile-image")

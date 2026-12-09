@@ -26,6 +26,8 @@ class DeviceHeaderInterceptor : Interceptor {
             builder.header("x-vendor-id", it)
         }
         builder.header("x-app-platform", DeviceIdentity.platform)
+        // نعرض شاشة «حسابك مخفي» — بلا هذه الترويسة يعيد الخادم الحساب المخفي تلقائياً عند الدخول
+        builder.header("X-Supports-Hidden-Account", "1")
         // ملاحظة: لا نرسل x-app-version حالياً. الباك إند (middleware/versionCheck)
         // يقارن x-app-version بحدّ أدنى مضبوط لنسخة iOS (مثل 7.0)، فيرفض نسخة أندرويد
         // الحالية (versionName منخفض) بـ 426 ويحجب التطبيق بالكامل. حظر الجهاز لا يحتاج

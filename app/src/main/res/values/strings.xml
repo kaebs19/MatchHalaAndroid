@@ -1724,4 +1724,44 @@
     <string name="after_report_continue">الاستمرار</string>
     <string name="safety_notice_title">تنبيه أمان</string>
     <string name="safety_notice_report">إبلاغ</string>
+    <!-- تحذير اشتباه العُري -->
+    <string name="nudity_warning_title">تنبيه بشأن هذه الصورة</string>
+    <string name="nudity_warning_body">فحوصاتنا تشير إلى أن هذه الصورة قد تحتوي على عُري أو محتوى جنسي. إن كانت عارية أو جنسية أو مخالفة لسياسة المنصة فسيُحظر حسابك وجهازك.</string>
+    <string name="nudity_warning_back">تراجع</string>
+    <string name="nudity_warning_sure">متأكد</string>
+    <string name="err_image_under_review">صورتك قيد المراجعة لأن الفحص التلقائي اشتبه بها. إن لم تكن مخالفة ستُضاف تلقائياً ونُعلمك بذلك.</string>
+    <!-- القصة المعلّقة بالفحص التلقائي -->
+    <string name="story_held_banner_nudity">قيد المراجعة — اشتبه بها الفحص التلقائي، وتظهر للآخرين بعد المراجعة.</string>
+    <string name="story_held_banner_reports">قيد المراجعة — مخفية عن الآخرين بسبب بلاغات.</string>
+    <string name="story_posted_held">نُشرت قصتك وهي قيد المراجعة. تظهر للآخرين بعد المراجعة.</string>
+    <!-- شاشات الحالة: نصّ لكل حالة والقائمة السوداء -->
+    <string name="status_blacklist_title">ممنوع من التسجيل</string>
+    <string name="status_until">حتى %1$s — يُرفع تلقائياً</string>
+    <string name="status_no_end">بلا مدة — لا يُرفع إلا بمراجعة</string>
+    <string name="status_account_temp">الإيقاف على حسابك وحده — يعود تلقائياً بانتهاء المدة</string>
+    <string name="status_account_permanent">الحظر على هذا الحساب وحده — لا يُرفع إلا بمراجعة</string>
+    <string name="status_device">لا يمكن استخدام هلا على هذا الجهاز بأي حساب</string>
+    <string name="status_device_lifted_title">رُفع الحظر عن جهازك</string>
+    <string name="status_device_lifted_body">يمكنك تسجيل الدخول الآن.</string>
+    <string name="label_blocked_until">ممنوع حتى</string>
+    <string name="policy_blacklist_scope">المنع يشمل هذا الجهاز وبريدك وحسابات جوجل المرتبطة بك. إنشاء حساب جديد بأيٍّ منها مرفوض حتى ينتهي المنع.</string>
+    <string name="policy_device_scope">الحظر على هذا الجهاز لا على حساب بعينه: لا يمكن الدخول ولا إنشاء حساب جديد منه بأي بريد أو حساب.</string>
+    <string name="policy_account_scope">الإجراء على هذا الحساب وحده، وجهازك غير محظور.</string>
+    <string name="policy_evasion_device">محاولات التحايل على الحظر بأجهزة أو بيانات جديدة تُوثَّق وتُغلق باب المراجعة نهائياً.</string>
+    <string name="policy_evasion_account">إنشاء حساب آخر للتحايل على القرار مخالفة، وقد يؤدي إلى حظر جهازك.</string>
+    <string name="policy_review">إذا كنت ترى أن هذا الإجراء بالخطأ، قدّم استئنافاً من هذه الصفحة ليُراجَع قرارك.</string>
+    <!-- حسابك مخفي -->
+    <string name="hidden_title">حسابك مخفي بشكل كامل</string>
+    <string name="hidden_body">أخفيت حسابك، فلا يراه أحد الآن. أعد تنشيطه ليعود كما كان.</string>
+    <string name="hidden_status">مخفي</string>
+    <string name="hidden_since">مخفي منذ</string>
+    <string name="hidden_point_profile">لا أحد يستطيع مشاهدة ملفك — يظهر للآخرين «مستخدم غير متاح»</string>
+    <string name="hidden_point_discover">لا تظهر في الاكتشاف أو البحث أو القصص</string>
+    <string name="hidden_point_requests">لا أحد يستطيع إرسال طلبات محادثة أو صداقة أو رسائل لك</string>
+    <string name="hidden_point_notifications">لا تصلك إشعارات</string>
+    <string name="hidden_point_data">محادثاتك وتطابقاتك وصورك محفوظة وتعود عند إعادة التنشيط</string>
+    <string name="hidden_reactivate">إعادة تنشيط الحساب</string>
+    <string name="hidden_delete_hint">تريد حذف حسابك نهائياً؟ أعد تنشيطه ثم اختر «حذف الحساب» من الإعدادات.</string>
+    <string name="hidden_expired">انتهت صلاحية الطلب، سجّل الدخول من جديد</string>
+    <string name="hidden_welcome_back">أهلاً بعودتك. عاد حسابك كما تركته.</string>
 </resources>

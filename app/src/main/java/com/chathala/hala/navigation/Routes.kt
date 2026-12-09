@@ -38,6 +38,7 @@ object Routes {
     const val SETTINGS_REQUESTS_PATTERN = "settings/requests?type={type}"
     fun requestsFor(type: String) = "settings/requests?type=$type"
     const val SUPPORT = "support"
+    const val HIDDEN_ACCOUNT = "hidden-account"
     const val SETTINGS_REQUEST_DETAIL = "settings/requests/{appealId}"
     const val VERIFICATION = "verification"
     const val USER_PROFILE = "user/{userId}"

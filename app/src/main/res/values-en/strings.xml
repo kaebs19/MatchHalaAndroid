@@ -1646,4 +1646,44 @@
     <string name="after_report_continue">Continue</string>
     <string name="safety_notice_title">Safety notice</string>
     <string name="safety_notice_report">Report</string>
+    <!-- تحذير اشتباه العُري -->
+    <string name="nudity_warning_title">About this photo</string>
+    <string name="nudity_warning_body">Our checks indicate this photo may contain nudity or sexual content. If it is nude, sexual or otherwise against our policy, your account and device will be banned.</string>
+    <string name="nudity_warning_back">Go back</string>
+    <string name="nudity_warning_sure">I\'m sure</string>
+    <string name="err_image_under_review">Your photo is under review because our automatic check flagged it. If it\'s fine, it will be added automatically and we\'ll let you know.</string>
+    <!-- القصة المعلّقة بالفحص التلقائي -->
+    <string name="story_held_banner_nudity">Under review — flagged by the automatic check, and shown to others once reviewed.</string>
+    <string name="story_held_banner_reports">Under review — hidden from others after reports.</string>
+    <string name="story_posted_held">Your story is posted and under review. Others will see it once reviewed.</string>
+    <!-- شاشات الحالة: نصّ لكل حالة والقائمة السوداء -->
+    <string name="status_blacklist_title">Blocked from signing up</string>
+    <string name="status_until">Until %1$s — lifted automatically</string>
+    <string name="status_no_end">No end date — lifted only after a review</string>
+    <string name="status_account_temp">This account only — restored when the period ends</string>
+    <string name="status_account_permanent">This account only — lifted only after a review</string>
+    <string name="status_device">Hala can\'t be used on this device with any account</string>
+    <string name="status_device_lifted_title">Your device is no longer banned</string>
+    <string name="status_device_lifted_body">You can sign in now.</string>
+    <string name="label_blocked_until">Blocked until</string>
+    <string name="policy_blacklist_scope">The block covers this device, your email and linked Google accounts. New sign-ups with any of them are refused until it ends.</string>
+    <string name="policy_device_scope">The ban is on this device, not one account: no sign-in or new account is possible from it with any email or account.</string>
+    <string name="policy_account_scope">This action is on this account only — your device is not banned.</string>
+    <string name="policy_evasion_device">Attempts to evade the ban with new devices or details are logged and permanently close the review option.</string>
+    <string name="policy_evasion_account">Creating another account to get around this is a violation and may get your device banned.</string>
+    <string name="policy_review">If you believe this is a mistake, submit an appeal on this page to have it reviewed.</string>
+    <!-- حسابك مخفي -->
+    <string name="hidden_title">Your account is completely hidden</string>
+    <string name="hidden_body">You hid your account, so nobody can see it now. Reactivate it to bring everything back.</string>
+    <string name="hidden_status">Hidden</string>
+    <string name="hidden_since">Hidden since</string>
+    <string name="hidden_point_profile">Nobody can view your profile — others see “Unavailable user”</string>
+    <string name="hidden_point_discover">You don\'t appear in Discover, search or stories</string>
+    <string name="hidden_point_requests">Nobody can send you chat or friend requests or messages</string>
+    <string name="hidden_point_notifications">You get no notifications</string>
+    <string name="hidden_point_data">Your chats, matches and photos are kept and come back when you reactivate</string>
+    <string name="hidden_reactivate">Reactivate account</string>
+    <string name="hidden_delete_hint">Want to delete your account for good? Reactivate it, then choose Delete account in Settings.</string>
+    <string name="hidden_expired">Request expired, please sign in again</string>
+    <string name="hidden_welcome_back">Welcome back. Your account is just as you left it.</string>
 </resources>

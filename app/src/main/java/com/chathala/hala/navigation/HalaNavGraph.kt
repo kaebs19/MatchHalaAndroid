@@ -160,6 +160,7 @@ fun HalaNavGraph() {
                 onOpenTerms = { nav.navigate(Routes.LEGAL_TERMS) },
                 onOpenPrivacy = { nav.navigate(Routes.LEGAL_PRIVACY) },
                 onBanned = { mode -> nav.navigate(Routes.suspended(mode.routeArg)) },
+                onHidden = { nav.navigate(Routes.HIDDEN_ACCOUNT) },
                 onSuccess = { goTo(Routes.HOME, clearBackstack = true) },
                 onNewUser = { goTo(Routes.WELCOME, clearBackstack = true) }
             )
@@ -171,8 +172,24 @@ fun HalaNavGraph() {
                 onOpenTerms = { nav.navigate(Routes.LEGAL_TERMS) },
                 onOpenPrivacy = { nav.navigate(Routes.LEGAL_PRIVACY) },
                 onBanned = { mode -> nav.navigate(Routes.suspended(mode.routeArg)) },
+                onHidden = { nav.navigate(Routes.HIDDEN_ACCOUNT) },
                 onSuccess = { goTo(Routes.WELCOME, clearBackstack = true) }
             )
+        }
+
+        composable(Routes.HIDDEN_ACCOUNT) {
+            val gate = com.chathala.hala.feature.auth.data.HiddenAccountGate
+            val info = androidx.compose.runtime.remember { gate.info }
+            if (info == null) {
+                // أُعيد إنشاء التطبيق وضاع الرمز (في الذاكرة فقط) ← دخول جديد
+                LaunchedEffect(Unit) { goTo(Routes.LOGIN, clearBackstack = true) }
+            } else {
+                com.chathala.hala.feature.auth.ui.HiddenAccountScreen(
+                    info = info,
+                    onReactivated = { gate.info = null; goTo(Routes.HOME, clearBackstack = true) },
+                    onClose = { gate.info = null; goTo(Routes.LOGIN, clearBackstack = true) }
+                )
+            }
         }
 
         composable(Routes.WELCOME) {

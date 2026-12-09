@@ -30,6 +30,7 @@ object ErrorMessages {
             // الحساب
             "ACCOUNT_BANNED" -> S.get(R.string.err_account_banned)
             "ACCOUNT_SUSPENDED" -> S.get(R.string.err_account_suspended)
+            "REACTIVATION_EXPIRED" -> S.get(R.string.hidden_expired)
             "DEVICE_BANNED" -> S.get(R.string.err_device_banned)
 
             // المحادثات — رفض نهائي من الخادم (لا إعادة إرسال)
@@ -46,6 +47,8 @@ object ErrorMessages {
             "NOT_TEXT_MESSAGE" -> S.get(R.string.err_edit_text_only)
             "NOT_SENDER" -> S.get(R.string.err_edit_not_owner)
             "EXTERNAL_PROMO_BLOCKED" -> S.get(R.string.err_edit_blocked_promo)
+
+            "IMAGE_NUDITY_BLOCKED" -> S.get(R.string.err_image_under_review)
 
             // البلاغ
             "REPORT_TARGET_UNAVAILABLE" -> S.get(R.string.report_target_unavailable)

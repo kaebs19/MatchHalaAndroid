@@ -54,6 +54,7 @@ fun LoginScreen(
     onOpenTerms: () -> Unit,
     onOpenPrivacy: () -> Unit,
     onBanned: (com.chathala.hala.feature.suspension.data.SuspensionMode) -> Unit,
+    onHidden: () -> Unit = {},
     onSuccess: () -> Unit,
     onNewUser: () -> Unit,
     viewModel: AuthViewModel = viewModel(factory = AuthViewModel.Factory)
@@ -83,6 +84,13 @@ fun LoginScreen(
         if (state.done) {
             // أول دخول عبر Google/Apple → شاشة الترحيب ثم إكمال الملف؛ الحساب القائم → الرئيسية مباشرة.
             if (state.isNewUser) onNewUser() else onSuccess()
+            viewModel.resetFeedback()
+        }
+    }
+
+    LaunchedEffect(state.hiddenAccount) {
+        if (state.hiddenAccount) {
+            onHidden()
             viewModel.resetFeedback()
         }
     }

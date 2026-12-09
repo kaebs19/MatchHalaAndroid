@@ -41,6 +41,7 @@ fun RegisterScreen(
     onOpenTerms: () -> Unit,
     onOpenPrivacy: () -> Unit,
     onBanned: (com.chathala.hala.feature.suspension.data.SuspensionMode) -> Unit,
+    onHidden: () -> Unit = {},
     onSuccess: () -> Unit,
     viewModel: AuthViewModel = viewModel(factory = AuthViewModel.Factory)
 ) {
@@ -75,6 +76,13 @@ fun RegisterScreen(
     LaunchedEffect(state.done) {
         if (state.done) {
             onSuccess()
+            viewModel.resetFeedback()
+        }
+    }
+
+    LaunchedEffect(state.hiddenAccount) {
+        if (state.hiddenAccount) {
+            onHidden()
             viewModel.resetFeedback()
         }
     }

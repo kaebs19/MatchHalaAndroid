@@ -29,7 +29,9 @@ data class AuthUiState(
     /** true عند إنشاء حساب جديد (تسجيل بريد أو أول دخول عبر Google/Apple) → توجيه لشاشة الترحيب. */
     val isNewUser: Boolean = false,
     /** عند تعيينه → يجب التوجيه لشاشة الحظر بالوضع المحدّد (إيقاف حساب / حظر جهاز). */
-    val bannedMode: SuspensionMode? = null
+    val bannedMode: SuspensionMode? = null,
+    /** حساب أخفاه صاحبه → شاشة «حسابك مخفي» ([com.chathala.hala.feature.auth.data.HiddenAccountGate]). */
+    val hiddenAccount: Boolean = false
 )
 
 class AuthViewModel(
@@ -44,7 +46,7 @@ class AuthViewModel(
 
     fun resetFeedback() {
         _state.update {
-            it.copy(error = null, successMessage = null, done = false, isNewUser = false, bannedMode = null)
+            it.copy(error = null, successMessage = null, done = false, isNewUser = false, bannedMode = null, hiddenAccount = false)
         }
     }
 
@@ -61,6 +63,10 @@ class AuthViewModel(
     fun googleLogin(idToken: String) {
         // الجدة تُحدّد من ردّ الخادم (isNewUser) — قد يكون دخولاً لحساب قائم أو إنشاء جديد.
         runAuth { authRepo.googleLogin(idToken) }
+    }
+
+    fun reactivate(reactivationToken: String) {
+        runAuth(forceNewUser = false) { authRepo.reactivate(reactivationToken) }
     }
 
     fun facebookLogin(accessToken: String) {
@@ -127,6 +133,17 @@ class AuthViewModel(
                     token = body?.token
                 )
                 _state.update { it.copy(loading = false, error = null, bannedMode = SuspensionMode.ACCOUNT) }
+            }
+            "ACCOUNT_HIDDEN" -> {
+                val data = (error.payload as? ErrorBody)?.data
+                val token = data?.reactivationToken
+                if (token.isNullOrBlank()) {
+                    _state.update { it.copy(loading = false, error = ErrorMessages.friendly(error)) }
+                } else {
+                    com.chathala.hala.feature.auth.data.HiddenAccountGate.info =
+                        com.chathala.hala.feature.auth.data.HiddenAccountInfo(token, data.user, data.hiddenAt)
+                    _state.update { it.copy(loading = false, error = null, hiddenAccount = true) }
+                }
             }
             "DEVICE_BANNED" -> {
                 SuspensionGate.account = null

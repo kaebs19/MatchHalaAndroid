@@ -39,6 +39,9 @@ data class ResetPasswordRequest(
 )
 
 @JsonClass(generateAdapter = true)
+data class ReactivateRequest(val reactivationToken: String)
+
+@JsonClass(generateAdapter = true)
 data class AuthResponse(
     val success: Boolean,
     val message: String?,
@@ -90,7 +93,11 @@ data class SuspensionPayload(
     // ⚠️ رقمٌ في تعليق الحساب ونصٌّ («new_only»/«all») في MESSAGING_RESTRICTED — كان Int
     //    فيفشل تحليل جسم الخطأ كلّه ويظهر «خطأ 403» بدل رسالة الخادم.
     val level: Any? = null,
-    val until: String? = null
+    val until: String? = null,
+    // ACCOUNT_HIDDEN: حساب أخفاه صاحبه — رمز إعادة تنشيط صالح 15 دقيقة
+    val reactivationToken: String? = null,
+    val hiddenAt: String? = null,
+    val user: AuthUser? = null
 ) {
     val levelInt: Int get() = (level as? Number)?.toInt() ?: (level as? String)?.toIntOrNull() ?: 0
 }
