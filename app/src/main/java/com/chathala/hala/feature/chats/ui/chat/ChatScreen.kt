@@ -134,6 +134,8 @@ fun ChatScreen(
         state.otherUserId?.let { storyManager.loadStatuses(listOf(it)) }
     }
     var showReportSheet by remember { mutableStateOf(false) }
+    // من بطاقة «طلب أموال»: الرسالة المعنية، والسبب مُحدَّد سلفاً
+    var moneyReport by remember { mutableStateOf<com.chathala.hala.feature.chats.data.SafetyNotice?>(null) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showCancelDialog by remember { mutableStateOf(false) }
     var showBlockDialog by remember { mutableStateOf(false) }
@@ -430,6 +432,10 @@ fun ChatScreen(
                                                 videoState = videoRowState(msg, isMine, outgoing, state),
                                                 onOpenVideo = { m -> viewModel.openVideo(m) },
                                                 onReportMedia = { m, reason -> viewModel.reportMedia(m.id, reason) },
+                                                onReportMoney = { notice ->
+                                                    moneyReport = notice
+                                                    showReportSheet = true
+                                                },
                                                 onRetry = { viewModel.retryMessage(msg.id) },
                                                 onDiscardFailed = { viewModel.discardFailedMessage(msg.id) },
                                                 audioPlayingId = playback.playingId,
@@ -768,13 +774,25 @@ fun ChatScreen(
 
     if (showReportSheet) {
         com.chathala.hala.feature.reporting.ui.ReportUserSheet(
+            userId = state.otherUserId,
             targetUserName = state.otherUserName,
             submitting = state.reporting,
+            initialReason = moneyReport?.let { com.chathala.hala.feature.reporting.data.ReportReason.FRAUD },
             onSubmit = { reason, desc ->
+                val evidence = moneyReport?.refMessageId
                 showReportSheet = false
-                viewModel.reportOtherUser(reason, desc)
+                moneyReport = null
+                viewModel.reportOtherUser(reason, desc, evidence)
             },
-            onDismiss = { showReportSheet = false }
+            onDismiss = { showReportSheet = false; moneyReport = null }
+        )
+    }
+
+    if (state.showAfterReport) {
+        com.chathala.hala.feature.reporting.ui.AfterReportSheet(
+            onBlock = { showBlockDialog = true }.takeIf { !state.blocked },
+            onDeleteConversation = { showDeleteDialog = true },
+            onDismiss = viewModel::dismissAfterReport
         )
     }
 

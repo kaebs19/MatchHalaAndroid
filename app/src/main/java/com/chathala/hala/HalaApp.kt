@@ -254,6 +254,7 @@ class HalaApp : Application(), coil.ImageLoaderFactory {
             storyManager.reset()
             presenceCenter.clear()
             supportStore.clear()
+            if (::reportRepository.isInitialized) reportRepository.clear()
             chatComposerStorage.clear()
             chatAttachments.clear()
             socket.disconnect()

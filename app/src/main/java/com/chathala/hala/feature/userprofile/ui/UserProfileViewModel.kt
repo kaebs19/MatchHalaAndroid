@@ -39,6 +39,7 @@ data class UserProfileState(
     val blocking: Boolean = false,
     val blocked: Boolean = false,
     val reporting: Boolean = false,
+    val showAfterReport: Boolean = false,
     val reported: Boolean = false,
     val currentUserPremium: Boolean = false,
     // ── الصداقة ──
@@ -280,16 +281,17 @@ class UserProfileViewModel(
         }
     }
 
+    fun dismissAfterReport() = _state.update { it.copy(showAfterReport = false) }
+
     fun reportUser(reason: ReportReason, description: String?) {
-        if (_state.value.reporting || _state.value.reported) return
+        if (_state.value.reporting) return
         _state.update { it.copy(reporting = true) }
         viewModelScope.launch {
             val r = reporting.reportUser(userId, reason, description)
             _state.update { it.copy(reporting = false) }
             when (r) {
                 is NetworkResult.Success -> {
-                    _state.update { it.copy(reported = true) }
-                    _message.tryEmit(r.data)
+                    _state.update { it.copy(reported = true, showAfterReport = true) }
                 }
                 is NetworkResult.Error -> _message.tryEmit(ErrorMessages.friendly(r))
             }

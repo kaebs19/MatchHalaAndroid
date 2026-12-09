@@ -196,8 +196,17 @@ fun UserProfileScreen(
         )
     }
 
+    if (state.showAfterReport) {
+        com.chathala.hala.feature.reporting.ui.AfterReportSheet(
+            onBlock = { showBlockConfirm = true }.takeIf { !state.blocked },
+            onDeleteConversation = null,
+            onDismiss = viewModel::dismissAfterReport
+        )
+    }
+
     if (showReport && state.user != null) {
         ReportUserSheet(
+            userId = userId,
             targetUserName = state.user?.name,
             submitting = state.reporting,
             onSubmit = { reason, desc ->

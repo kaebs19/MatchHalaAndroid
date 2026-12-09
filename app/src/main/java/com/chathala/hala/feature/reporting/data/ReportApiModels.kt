@@ -13,6 +13,8 @@ enum class ReportReason(val apiValue: String, private val labelRes: Int) {
     INAPPROPRIATE("inappropriate", R.string.report_reason_inappropriate),
     HARASSMENT("harassment", R.string.report_reason_harassment),
     FAKE_PROFILE("fake_profile", R.string.report_reason_fake),
+    /** احتيال / طلب أموال — بلاغان من شخصين خلال 7 أيام يوقفان بدء محادثاته. */
+    FRAUD("fraud", R.string.report_reason_fraud),
     OTHER("other", R.string.report_reason_other);
 
     /**
@@ -23,6 +25,13 @@ enum class ReportReason(val apiValue: String, private val labelRes: Int) {
      */
     val label: String get() = S.get(labelRes)
 }
+
+/** [state]: ok | already_reported | cooldown | unavailable. */
+@JsonClass(generateAdapter = true)
+data class ReportStatusData(val canReport: Boolean = true, val state: String? = null)
+
+@JsonClass(generateAdapter = true)
+data class ReportStatusResponse(val success: Boolean = false, val data: ReportStatusData? = null)
 
 @JsonClass(generateAdapter = true)
 data class CreateReportRequest(

@@ -341,6 +341,7 @@ fun DiscoverScreen(
 
     reportCard?.let { card ->
         ReportUserSheet(
+            userId = card.id,
             targetUserName = card.name,
             submitting = state.reportingUserId == card.id,
             onSubmit = { reason, desc ->

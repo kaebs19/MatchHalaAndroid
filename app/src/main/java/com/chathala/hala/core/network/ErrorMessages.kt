@@ -47,6 +47,10 @@ object ErrorMessages {
             "NOT_SENDER" -> S.get(R.string.err_edit_not_owner)
             "EXTERNAL_PROMO_BLOCKED" -> S.get(R.string.err_edit_blocked_promo)
 
+            // البلاغ
+            "REPORT_TARGET_UNAVAILABLE" -> S.get(R.string.report_target_unavailable)
+            "REPORT_COOLDOWN" -> S.get(R.string.report_cooldown)
+
             // رموز عامة
             "REFRESH_TOKEN_EXPIRED" -> S.get(R.string.err_session_expired)
 

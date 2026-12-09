@@ -207,6 +207,7 @@ fun RequestPreviewScreen(
 
     if (showReport) {
         ReportUserSheet(
+            userId = state.request?.creator?.id,
             targetUserName = state.request?.creator?.name,
             submitting = state.reporting,
             onSubmit = { reason, desc ->

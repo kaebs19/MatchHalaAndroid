@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -32,6 +34,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,14 +42,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.chathala.hala.HalaApp
 import com.chathala.hala.core.util.HapticHelper
 import com.chathala.hala.feature.reporting.data.ReportReason
 
 /**
  * ورقة سفلية لإرسال بلاغ عن مستخدم.
+ * - قبل الأسباب: سؤال الخادم هل البلاغ مسموح — الموقوف ومن أبلغتُ عنه يظهر سببهما ولا تُفتح
  * - يختار المستخدم السبب من قائمة
  * - وصف اختياري (مفيد عند "سبب آخر")
  * - إرسال → POST /api/mobile/reports
@@ -54,13 +60,27 @@ import com.chathala.hala.feature.reporting.data.ReportReason
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReportUserSheet(
+    userId: String?,
     targetUserName: String?,
     submitting: Boolean,
     onSubmit: (reason: ReportReason, description: String?) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    initialReason: ReportReason? = null
 ) {
+    val context = LocalContext.current
+    val reports = (context.applicationContext as HalaApp).reportRepository
+    var allowed by remember(userId) { mutableStateOf(userId == null) }
+    LaunchedEffect(userId) {
+        val denial = userId?.let { reports.denialReason(it) }
+        if (denial != null) {
+            android.widget.Toast.makeText(context, denial, android.widget.Toast.LENGTH_LONG).show()
+            onDismiss()
+        } else allowed = true
+    }
+    if (!allowed) return
+
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var selectedReason by remember { mutableStateOf<ReportReason?>(null) }
+    var selectedReason by remember { mutableStateOf(initialReason) }
     var description by remember { mutableStateOf("") }
     val haptic = LocalHapticFeedback.current
 
@@ -72,6 +92,8 @@ fun ReportUserSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                // سبعة أسباب مع الوصف والزرّ لا تتّسع في الشاشات القصيرة
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
         ) {
             // Header

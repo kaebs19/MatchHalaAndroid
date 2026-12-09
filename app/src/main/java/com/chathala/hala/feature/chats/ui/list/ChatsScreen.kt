@@ -87,7 +87,7 @@ fun ChatsScreen(
     val support by supportStore.state.collectAsStateWithLifecycle()
     // (صاحب القصص، المحادثة) — «مراسلة» في العارض تعود للمحادثة نفسها
     var storyViewer by remember { mutableStateOf<Pair<com.chathala.hala.feature.stories.ui.StoryOwner, String>?>(null) }
-    var showReport by remember { mutableStateOf(false) }
+    var reportTarget by remember { mutableStateOf<com.chathala.hala.feature.chats.data.Conversation?>(null) }
 
     LaunchedEffect(Unit) {
         viewModel.message.collect { snackbarHost.showSnackbar(it) }
@@ -259,7 +259,7 @@ fun ChatsScreen(
             },
             onReport = {
                 viewModel.dismissActions()
-                showReport = true
+                reportTarget = target
             },
             onBlock = { viewModel.blockOther(target) },
             onDismiss = viewModel::dismissActions
@@ -300,17 +300,18 @@ fun ChatsScreen(
     }
 
     // ── Report sheet ──
-    if (showReport) {
-        val target = state.actionTarget ?: state.visible.firstOrNull()
-        val other = target?.otherParticipant(state.currentUserId)
+    // الهدف يُحفظ قبل إغلاق قائمة الأفعال — كان يُقرأ بعد مسحه فيقع البلاغ على أول محادثة في القائمة
+    reportTarget?.let { target ->
+        val other = target.otherParticipant(state.currentUserId)
         ReportUserSheet(
+            userId = other?.id,
             targetUserName = other?.name,
             submitting = false,
             onSubmit = { reason, desc ->
-                showReport = false
-                target?.let { viewModel.reportOther(it, reason, desc) }
+                reportTarget = null
+                viewModel.reportOther(target, reason, desc)
             },
-            onDismiss = { showReport = false }
+            onDismiss = { reportTarget = null }
         )
     }
 }

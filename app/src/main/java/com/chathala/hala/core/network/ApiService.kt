@@ -681,6 +681,13 @@ interface ApiService {
 
     // ── Reporting ────────────────────────────────────────────────
 
+    /** هل يمكنني الإبلاغ عنه؟ — يُسأل قبل عرض الأسباب. */
+    @GET("api/mobile/reports/status/{userId}")
+    suspend fun reportStatus(
+        @Header("Authorization") bearer: String,
+        @retrofit2.http.Path("userId") userId: String
+    ): com.chathala.hala.feature.reporting.data.ReportStatusResponse
+
     @POST("api/mobile/reports")
     suspend fun reportUser(
         @Header("Authorization") bearer: String,

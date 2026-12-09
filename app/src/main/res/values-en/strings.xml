@@ -1632,4 +1632,18 @@
     <string name="support_kind_message_removed">Message removed</string>
     <string name="support_kind_conversation_locked">Conversation locked</string>
     <string name="support_kind_moderation">From the moderation team</string>
+    <!-- البلاغ: المنع المسبق، ما بعد البلاغ، وطلب الأموال -->
+    <string name="report_reason_fraud">Scam / asking for money</string>
+    <string name="report_target_unavailable">This account is already suspended</string>
+    <string name="report_already_sent">You already reported this user — it\'s under review</string>
+    <string name="report_cooldown">You reported this user recently — try again in 24 hours</string>
+    <string name="after_report_title">Report sent</string>
+    <string name="after_report_body">Moderators will reply in “Hala Team”</string>
+    <string name="after_report_block">Block user</string>
+    <string name="after_report_block_desc">They won\'t see or message you</string>
+    <string name="after_report_delete">Delete conversation</string>
+    <string name="after_report_delete_desc">Removed for you only — the report stays with moderators</string>
+    <string name="after_report_continue">Continue</string>
+    <string name="safety_notice_title">Safety notice</string>
+    <string name="safety_notice_report">Report</string>
 </resources>

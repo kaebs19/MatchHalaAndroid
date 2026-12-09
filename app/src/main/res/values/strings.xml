@@ -1710,4 +1710,18 @@
     <string name="support_kind_message_removed">حُذفت رسالة لك</string>
     <string name="support_kind_conversation_locked">أُغلقت محادثة</string>
     <string name="support_kind_moderation">من فريق الإشراف</string>
+    <!-- البلاغ: المنع المسبق، ما بعد البلاغ، وطلب الأموال -->
+    <string name="report_reason_fraud">احتيال / طلب أموال</string>
+    <string name="report_target_unavailable">هذا الحساب موقوف حالياً — لا حاجة للإبلاغ عنه</string>
+    <string name="report_already_sent">أبلغت عن هذا المستخدم — بلاغك قيد المراجعة</string>
+    <string name="report_cooldown">أبلغت عن هذا المستخدم مؤخراً — حاول بعد 24 ساعة</string>
+    <string name="after_report_title">تم إرسال بلاغك</string>
+    <string name="after_report_body">يراجعه الإشراف ويصلك الردّ في «فريق هلا»</string>
+    <string name="after_report_block">حظر المستخدم</string>
+    <string name="after_report_block_desc">لن يراك ولن يراسلك</string>
+    <string name="after_report_delete">حذف المحادثة</string>
+    <string name="after_report_delete_desc">تُحذف من عندك فقط — البلاغ يبقى عند الإشراف</string>
+    <string name="after_report_continue">الاستمرار</string>
+    <string name="safety_notice_title">تنبيه أمان</string>
+    <string name="safety_notice_report">إبلاغ</string>
 </resources>

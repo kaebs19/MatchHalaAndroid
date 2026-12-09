@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.GppMaybe
+import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Videocam
@@ -107,6 +109,8 @@ fun MessageBubble(
     onOpenVideo: (Message) -> Unit = {},
     /** ⚑ من داخل عارض الصورة المؤقتة — يُرفق المحتوى دليلاً. */
     onReportMedia: (Message, com.chathala.hala.feature.reporting.data.ReportReason) -> Unit = { _, _ -> },
+    /** زرّ «إبلاغ» في بطاقة «طلب أموال». */
+    onReportMoney: (com.chathala.hala.feature.chats.data.SafetyNotice) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     // محتوى حساس — يُعرض للمُستقبِل فقط قبل الكشف
@@ -126,6 +130,14 @@ fun MessageBubble(
 
     // system message — centered pill
     if (message.type == "system") {
+        val notice = remember(message.content) { com.chathala.hala.feature.chats.data.SafetyNotice.from(message) }
+        if (notice != null) {
+            // للمستلم وحده — المرسل لا يرى أن تنبيهاً ظهر عنه
+            if (notice.forUser == null || notice.forUser == currentUserId) {
+                SafetyNoticeCard(notice, onReport = { onReportMoney(notice) }, modifier = modifier)
+            }
+            return
+        }
         SystemMessageBubble(message = message, modifier = modifier)
         return
     }
@@ -870,6 +882,60 @@ private fun produceNow(): androidx.compose.runtime.State<Long> {
         while (true) {
             kotlinx.coroutines.delay(250)
             value = System.currentTimeMillis()
+        }
+    }
+}
+
+/** بطاقة عنبرية هادئة: الهدف حماية المستلم لا تقييده. */
+@Composable
+private fun SafetyNoticeCard(
+    notice: com.chathala.hala.feature.chats.data.SafetyNotice,
+    onReport: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val amber = Color(0xFFF59E0B)
+    val arabic = com.chathala.hala.core.i18n.LocaleManager.locale.language == "ar"
+    Row(modifier = modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.Center) {
+        Row(
+            modifier = Modifier
+                .widthIn(max = 330.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(amber.copy(alpha = 0.12f))
+                .border(1.dp, amber.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+                .padding(12.dp)
+        ) {
+            androidx.compose.material3.Icon(
+                imageVector = if (notice.isMoney) Icons.Filled.Payments else Icons.Filled.GppMaybe,
+                contentDescription = null,
+                tint = amber,
+                modifier = Modifier.size(24.dp)
+            )
+            Spacer(Modifier.size(10.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = notice.title(arabic) ?: S.get(R.string.safety_notice_title),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = notice.text(arabic),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (notice.isMoney) {
+                    Text(
+                        text = S.get(R.string.safety_notice_report),
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        color = Color.White,
+                        modifier = Modifier
+                            .padding(top = 4.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(Color(0xFFDC2626))
+                            .clickable(onClick = onReport)
+                            .padding(horizontal = 16.dp, vertical = 7.dp)
+                    )
+                }
+            }
         }
     }
 }

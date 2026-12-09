@@ -117,6 +117,7 @@ data class ChatUiState(
     // الطرف الآخر حذف حسابه (اختفى من مشاركي المحادثة) → عرض "حساب محذوف" ومنع المراسلة
     val otherUserDeleted: Boolean = false,
     val reporting: Boolean = false,
+    val showAfterReport: Boolean = false,
     val deleting: Boolean = false,
     val reopening: Boolean = false,
     val conversationDeleted: Boolean = false,
@@ -427,19 +428,19 @@ class ChatViewModel(
     }
 
     // ── Report ────────────────────────────────────────────────────
-    fun reportOtherUser(reason: ReportReason, description: String?) {
+    /** [messageId] الرسالة التي أثارت التنبيه (طلب أموال) — تُرفق دليلاً. */
+    fun reportOtherUser(reason: ReportReason, description: String?, messageId: String? = null) {
         val uid = _state.value.otherUserId ?: return
         if (_state.value.reporting) return
         _state.update { it.copy(reporting = true) }
         viewModelScope.launch {
-            val r = reportRepo.reportUser(uid, reason, description)
-            _state.update { it.copy(reporting = false) }
-            when (r) {
-                is NetworkResult.Success -> _message.tryEmit(r.data)
-                is NetworkResult.Error -> _message.tryEmit(ErrorMessages.friendly(r))
-            }
+            val r = reportRepo.reportUser(uid, reason, description, messageId = messageId)
+            _state.update { it.copy(reporting = false, showAfterReport = r is NetworkResult.Success) }
+            if (r is NetworkResult.Error) _message.tryEmit(ErrorMessages.friendly(r))
         }
     }
+
+    fun dismissAfterReport() = _state.update { it.copy(showAfterReport = false) }
 
     // ── Block ─────────────────────────────────────────────────────
     fun blockOtherUser() {
