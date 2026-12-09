@@ -1685,4 +1685,9 @@
     <string name="privacy_message_text_desc">عند الإيقاف تظهر حالة الرسالة فقط، مثل «رسالة جديدة» أو «فُتحت». على هذا الجهاز فقط</string>
     <string name="notif_message_text_title">إظهار نصّ الرسالة</string>
     <string name="notif_message_text_desc">عند الإيقاف يظهر اسم المرسل و«رسالة جديدة» فقط</string>
+    <!-- الحضور -->
+    <string name="status_away">بعيد</string>
+    <string name="last_seen_hours">آخر ظهور قبل %1$d س</string>
+    <string name="last_seen_yesterday">آخر ظهور أمس</string>
+    <string name="last_seen_date">آخر ظهور %1$s</string>
 </resources>

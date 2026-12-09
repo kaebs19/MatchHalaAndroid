@@ -110,6 +110,7 @@ data class ChatUiState(
     val otherUserName: String? = null,
     val otherUserAvatar: String? = null,
     val otherUserOnline: Boolean = false,
+    val otherUserLastLogin: String? = null,
     val otherUserVerified: Boolean = false,
     // الطرف الآخر موقوف بالكامل → نمنع إرسال رسائل جديدة
     val otherUserSuspended: Boolean = false,
@@ -411,6 +412,7 @@ class ChatViewModel(
                 otherUserName = other.name,
                 otherUserAvatar = other.profileImage,
                 otherUserOnline = other.isOnline == true,
+                otherUserLastLogin = other.lastLogin,
                 otherUserVerified = other.verification?.isVerified == true,
                 otherUserSuspended = other.isSuspendedAccount == true,
                 conversationStatus = conv.status,

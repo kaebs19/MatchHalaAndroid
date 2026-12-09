@@ -40,6 +40,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.chathala.hala.core.presence.PresenceDot
+import com.chathala.hala.core.presence.PresenceState
 import com.chathala.hala.feature.chats.data.Conversation
 import com.chathala.hala.feature.chats.data.DELETED_ACCOUNT_NAME
 import com.chathala.hala.feature.chats.data.hiddenMessageLabel
@@ -55,6 +57,7 @@ import com.chathala.hala.ui.components.HalaAsyncImage
 fun ConversationRow(
     conversation: Conversation,
     currentUserId: String?,
+    presence: PresenceState,
     showMessageText: Boolean = false,
     draft: String? = null,
     isMuted: Boolean = false,
@@ -70,9 +73,8 @@ fun ConversationRow(
     val isDeletedAccount = conversation.isOtherAccountDeleted(currentUserId)
     val lastMessage = conversation.lastMessage
     val unread = conversation.unreadCount
-    // نقطة خضراء لمن تواجد خلال آخر ساعة (مطابق لـ iOS 11.5) — بلا نصّ «متصل» في القائمة
-    val isOnline = !isDeletedAccount && (other?.isOnline == true || isRecentLogin(other?.lastLogin))
-    val isRecentlyActive = false
+    // نقطة خضراء/كهرمانية بلا نصّ — الكلمة في ترويسة المحادثة وحدها
+    val shownPresence = if (isDeletedAccount || other?.isSuspendedAccount == true) PresenceState.Hidden else presence
     val isPremium = !isDeletedAccount && other?.isPremium == true
     val isVerified = !isDeletedAccount && other?.verification?.isVerified == true
 
@@ -104,8 +106,7 @@ fun ConversationRow(
         RingAvatar(
             imageUrl = if (isDeletedAccount) null else other?.profileImage,
             name = if (isDeletedAccount) null else other?.name,
-            isOnline = isOnline,
-            isRecentlyActive = isRecentlyActive,
+            presence = shownPresence,
             isPremium = isPremium,
             // لا حلقة قصة لحساب محذوف
             storyRing = if (isDeletedAccount) com.chathala.hala.feature.stories.ui.StoryRingState.None else storyRing,
@@ -248,17 +249,15 @@ fun ConversationRow(
 private fun RingAvatar(
     imageUrl: String?,
     name: String?,
-    isOnline: Boolean,
-    isRecentlyActive: Boolean,
+    presence: PresenceState,
     isPremium: Boolean,
     storyRing: com.chathala.hala.feature.stories.ui.StoryRingState,
     onClick: (() -> Unit)?
 ) {
     val hasStory = storyRing != com.chathala.hala.feature.stories.ui.StoryRingState.None
     val ringColor = when {
-        isOnline -> Color(0xFF22C55E)       // أخضر: متصل الآن (أولوية أعلى)
+        presence == PresenceState.Online -> Color(0xFF22C55E)   // أخضر: متصل الآن (أولوية أعلى)
         isPremium -> Color(0xFFFFB300)      // ذهبي: بريميوم (غير متصل)
-        isRecentlyActive -> Color(0xFFFF9500)
         else -> MaterialTheme.colorScheme.primary
     }
     Box(
@@ -298,37 +297,7 @@ private fun RingAvatar(
                 modifier = Modifier.fillMaxSize()
             )
         }
-        if (isOnline) {
-            Box(
-                modifier = Modifier
-                    .size(14.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.background),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(10.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFF22C55E))
-                )
-            }
-        } else if (isRecentlyActive) {
-            Box(
-                modifier = Modifier
-                    .size(14.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.background),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(10.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFFFF9500))
-                )
-            }
-        }
+        PresenceDot(presence)
     }
 }
 
@@ -380,19 +349,4 @@ private fun previewText(
         ?: conv.initialMessage?.content?.takeIf { it.isNotBlank() }
             ?.let { if (showText) it else S.get(R.string.chats_message) }
         ?: S.get(R.string.chat_start)
-}
-
-/** تواجد خلال آخر ساعة. */
-private fun isRecentLogin(lastLoginIso: String?): Boolean {
-    if (lastLoginIso.isNullOrBlank()) return false
-    return try {
-        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US).apply {
-            timeZone = java.util.TimeZone.getTimeZone("UTC")
-        }
-        val cleaned = lastLoginIso.substringBefore(".").substringBefore("Z")
-        val d = fmt.parse(cleaned) ?: return false
-        (System.currentTimeMillis() - d.time) < 60L * 60 * 1000
-    } catch (_: Throwable) {
-        false
-    }
 }

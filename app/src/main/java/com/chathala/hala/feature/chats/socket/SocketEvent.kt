@@ -31,6 +31,9 @@ sealed class SocketEvent {
     data class UserOnline(val json: JSONObject) : SocketEvent()
     data class UserOffline(val json: JSONObject) : SocketEvent()
 
+    /** الحضور بثلاث درجات — `{ userId, state: online|away|offline, lastSeen? }`. */
+    data class UserPresence(val json: JSONObject) : SocketEvent()
+
     data class MessageReaction(val json: JSONObject) : SocketEvent()
     data class MessageDeleted(val json: JSONObject) : SocketEvent()
 

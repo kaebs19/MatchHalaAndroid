@@ -45,6 +45,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import com.chathala.hala.core.presence.stateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -79,6 +80,8 @@ fun ChatsScreen(
     val snackbarHost = rememberHalaSnackbarHost()
     var pendingDelete by remember { mutableStateOf<String?>(null) }
     val storyManager = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.chathala.hala.HalaApp).storyManager
+    val presenceCenter = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.chathala.hala.HalaApp).presenceCenter
+    val presence by presenceCenter.entries.collectAsStateWithLifecycle()
     // (صاحب القصص، المحادثة) — «مراسلة» في العارض تعود للمحادثة نفسها
     var storyViewer by remember { mutableStateOf<Pair<com.chathala.hala.feature.stories.ui.StoryOwner, String>?>(null) }
     var showReport by remember { mutableStateOf(false) }
@@ -134,6 +137,11 @@ fun ChatsScreen(
                 kotlinx.coroutines.delay(400) // بعد انتهاء حركة الانتقال
                 storyManager.loadStatuses(storyIds)
             }
+            // الحضور للمعروضين: عند تغيّر القائمة، وبعد كل اتصال (أحداث فاتت أثناء الانقطاع)
+            LaunchedEffect(storyIds, state.socketConnected) {
+                kotlinx.coroutines.delay(400)
+                presenceCenter.refresh(storyIds)
+            }
 
             PullToRefreshBox(
                 isRefreshing = state.refreshing,
@@ -169,6 +177,7 @@ fun ChatsScreen(
                                         }
                                     },
                                     conversation = conv,
+                                    presence = presence.stateOf(other?.id, other?.isOnline == true, other?.lastLogin),
                                     currentUserId = state.currentUserId,
                                     showMessageText = state.showMessageText,
                                     draft = state.drafts[conv.id],

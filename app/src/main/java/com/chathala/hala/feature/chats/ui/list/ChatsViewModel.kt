@@ -152,9 +152,6 @@ class ChatsViewModel(
                     is SocketEvent.ConversationAccepted,
                     is SocketEvent.ConversationRejected,
                     is SocketEvent.ConversationRequest -> refresh(silent = true)
-                    // تحديث حالة الاتصال فورياً دون إعادة جلب
-                    is SocketEvent.UserOnline -> updateParticipantPresence(evt.json, online = true)
-                    is SocketEvent.UserOffline -> updateParticipantPresence(evt.json, online = false)
                     is SocketEvent.PartnerAccountState -> reloadConversationsWith(evt.json.optString("userId"))
                     is SocketEvent.MessagesRead -> applyReceipt(evt.json, read = true)
                     is SocketEvent.MessageDelivered -> applyReceipt(evt.json, read = false)
@@ -267,24 +264,6 @@ class ChatsViewModel(
                     _state.update { s -> s.copy(all = s.all.map { if (it.id == id) r.data else it }) }
                 }
             }
-        }
-    }
-
-    /** يحدّث حالة اتصال مشارِك في كل المحادثات عند وصول حدث user:online/offline. */
-    private fun updateParticipantPresence(json: org.json.JSONObject, online: Boolean) {
-        val userId = json.optString("userId").takeIf { it.isNotBlank() } ?: return
-        _state.update { s ->
-            s.copy(
-                all = s.all.map { conv ->
-                    if (conv.participants.any { it.id == userId }) {
-                        conv.copy(
-                            participants = conv.participants.map { p ->
-                                if (p.id == userId) p.copy(isOnline = online) else p
-                            }
-                        )
-                    } else conv
-                }
-            )
         }
     }
 

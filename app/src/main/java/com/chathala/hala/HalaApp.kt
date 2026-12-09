@@ -98,6 +98,9 @@ class HalaApp : Application(), coil.ImageLoaderFactory {
     lateinit var socket: HalaSocket
         private set
 
+    lateinit var presenceCenter: com.chathala.hala.core.presence.PresenceCenter
+        private set
+
     lateinit var conversationsRepository: ConversationsRepository
         private set
 
@@ -231,6 +234,7 @@ class HalaApp : Application(), coil.ImageLoaderFactory {
         )
         deviceTokenRepository = DeviceTokenRepository(tokenStorage = tokenStorage)
         socket = HalaSocket(tokenStorage = tokenStorage)
+        presenceCenter = com.chathala.hala.core.presence.PresenceCenter(tokenStorage, socket.incoming, appScope)
         discoverCacheStorage = DiscoverCacheStorage(applicationContext, ApiClient.moshi, tokenStorage)
         chatsCacheStorage = ChatsCacheStorage(applicationContext, ApiClient.moshi, tokenStorage)
         chatComposerStorage = com.chathala.hala.feature.chats.data.ChatComposerStorage(applicationContext, ApiClient.moshi, tokenStorage, appScope)
@@ -244,6 +248,7 @@ class HalaApp : Application(), coil.ImageLoaderFactory {
             winBack.cancel()
             if (::chatSendCoordinator.isInitialized) chatSendCoordinator.cancelAll()
             storyManager.reset()
+            presenceCenter.clear()
             chatComposerStorage.clear()
             chatAttachments.clear()
             socket.disconnect()

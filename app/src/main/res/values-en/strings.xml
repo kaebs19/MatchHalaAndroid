@@ -1607,4 +1607,9 @@
     <string name="privacy_message_text_desc">When off, only the message status is shown, such as “New message” or “Opened”. On this device only</string>
     <string name="notif_message_text_title">Show message text</string>
     <string name="notif_message_text_desc">When off, only the sender’s name and “New message” are shown</string>
+    <!-- الحضور -->
+    <string name="status_away">Away</string>
+    <string name="last_seen_hours">Last seen %1$dh ago</string>
+    <string name="last_seen_yesterday">Last seen yesterday</string>
+    <string name="last_seen_date">Last seen %1$s</string>
 </resources>

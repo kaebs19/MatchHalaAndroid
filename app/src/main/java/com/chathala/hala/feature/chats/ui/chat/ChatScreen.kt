@@ -1,5 +1,8 @@
 package com.chathala.hala.feature.chats.ui.chat
 
+import com.chathala.hala.core.presence.PresenceDot
+import com.chathala.hala.core.presence.PresenceState
+import com.chathala.hala.core.presence.stateOf
 import com.chathala.hala.core.i18n.S
 import com.chathala.hala.R
 
@@ -256,6 +259,17 @@ fun ChatScreen(
         if (isAtBottom && state.newIncomingCount > 0) viewModel.resetNewIncoming()
     }
 
+    // الحضور من المصدر نفسه الذي تقرؤه القائمة. كان السطر يقول «متصل» متى كان سوكت
+    // جهازي أنا متصلاً، أيّاً كانت حال الطرف الآخر.
+    val presenceCenter = (LocalContext.current.applicationContext as com.chathala.hala.HalaApp).presenceCenter
+    val presenceEntries by presenceCenter.entries.collectAsStateWithLifecycle()
+    LaunchedEffect(state.otherUserId, state.socketConnected) {
+        state.otherUserId?.let { presenceCenter.refresh(listOf(it)) }
+    }
+    // الموقوف والمحذوف بلا حضور بغضّ النظر عن الكاش
+    val presence = if (state.otherUserSuspended || state.otherUserDeleted) PresenceState.Hidden
+    else presenceEntries.stateOf(state.otherUserId, state.otherUserOnline, state.otherUserLastLogin)
+
     val focusManager = LocalFocusManager.current
     Box(
         modifier = Modifier
@@ -273,23 +287,19 @@ fun ChatScreen(
             ChatHeader(
                 title = state.otherUserName ?: S.get(R.string.chat_title_default),
                 avatarUrl = state.otherUserAvatar,
-                // الموقوف دائماً غير متصل بغضّ النظر عن الكاش
-                isOnline = state.otherUserOnline && !state.otherUserSuspended && !state.otherUserDeleted,
+                presence = presence,
                 isVerified = state.otherUserVerified,
                 subtitle = when {
                     state.otherUserDeleted -> S.get(R.string.chat_account_gone)
                     state.otherUserSuspended -> S.get(R.string.status_offline)
                     state.typingUser != null -> S.get(R.string.status_typing)
-                    state.otherUserOnline -> S.get(R.string.status_online_now)
-                    state.socketConnected -> S.get(R.string.status_online)
-                    else -> "…"
+                    else -> PresenceState.label(presence).orEmpty()
                 },
                 subtitleTint = when {
                     state.otherUserDeleted -> MaterialTheme.colorScheme.onSurfaceVariant
                     state.otherUserSuspended -> MaterialTheme.colorScheme.onSurfaceVariant
                     state.typingUser != null -> MaterialTheme.colorScheme.primary
-                    state.otherUserOnline -> MaterialTheme.colorScheme.primary
-                    state.socketConnected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+                    presence == PresenceState.Online -> MaterialTheme.colorScheme.primary
                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                 },
                 isTyping = state.typingUser != null,
@@ -858,7 +868,7 @@ fun ChatScreen(
 private fun ChatHeader(
     title: String,
     avatarUrl: String?,
-    isOnline: Boolean,
+    presence: PresenceState,
     isVerified: Boolean,
     subtitle: String,
     subtitleTint: androidx.compose.ui.graphics.Color,
@@ -937,23 +947,7 @@ private fun ChatHeader(
                     modifier = Modifier.fillMaxSize()
                 )
             }
-            if (isOnline) {
-                Box(
-                    modifier = Modifier
-                        .size(11.dp)
-                        .align(Alignment.BottomEnd)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.background)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(9.dp)
-                            .align(Alignment.Center)
-                            .clip(CircleShape)
-                            .background(androidx.compose.ui.graphics.Color(0xFF4CAF50))
-                    )
-                }
-            }
+            PresenceDot(presence, modifier = Modifier.align(Alignment.BottomEnd), size = 12.dp)
         }
 
         Column(
@@ -978,7 +972,7 @@ private fun ChatHeader(
                     )
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            if (subtitle.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.labelSmall,
