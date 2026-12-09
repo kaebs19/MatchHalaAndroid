@@ -10,7 +10,6 @@ import androidx.compose.material.icons.filled.FrontHand
 import androidx.compose.material.icons.filled.NoAdultContent
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.AddReaction
 import com.chathala.hala.ui.components.dialogSafeBottom
 import com.chathala.hala.ui.components.dialogSafeTop
 import com.chathala.hala.ui.components.dialogSafeDrawing
@@ -104,6 +103,7 @@ import com.chathala.hala.feature.reporting.data.ReportReason
 import com.chathala.hala.feature.stories.data.Story
 import com.chathala.hala.feature.stories.data.StoryErrorCodes
 import com.chathala.hala.feature.stories.data.StoryManager
+import com.chathala.hala.feature.stories.data.StoryReplyResult
 import com.chathala.hala.ui.components.FullScreenDialogWindow
 import com.chathala.hala.ui.components.HalaAsyncImage
 import kotlinx.coroutines.delay
@@ -131,7 +131,9 @@ fun StoryViewer(
     onAddStory: (() -> Unit)? = null,
     onOpenPremium: () -> Unit = {},
     /** انتهت قصص هذا المالك (لا إغلاق المستخدم) — للخلاصة: يفتح المالك التالي. */
-    onFinished: (() -> Unit)? = null
+    onFinished: (() -> Unit)? = null,
+    /** أُرسل ردّ نصّي على القصة — المحادثة المفتوحة تضيفه لأنها تتجاهل رسائلي من السوكِت. */
+    onReplied: (com.chathala.hala.feature.chats.data.Message) -> Unit = {}
 ) {
     Dialog(
         onDismissRequest = onDismiss,
@@ -139,7 +141,7 @@ fun StoryViewer(
     ) {
         FullScreenDialogWindow()
         androidx.compose.runtime.key(owner.id) {
-            StoryViewerContent(owner, isMine, onDismiss, startStoryId, onMessage, onAddStory, onOpenPremium, onFinished)
+            StoryViewerContent(owner, isMine, onDismiss, startStoryId, onMessage, onAddStory, onOpenPremium, onFinished, onReplied)
         }
     }
 }
@@ -153,7 +155,8 @@ private fun StoryViewerContent(
     onMessage: (() -> Unit)?,
     onAddStory: (() -> Unit)?,
     onOpenPremium: () -> Unit,
-    onFinished: (() -> Unit)? = null
+    onFinished: (() -> Unit)? = null,
+    onReplied: (com.chathala.hala.feature.chats.data.Message) -> Unit = {}
 ) {
     val context = LocalContext.current
     val app = context.applicationContext as HalaApp
@@ -213,6 +216,12 @@ private fun StoryViewerContent(
     var reactionsOpen by remember { mutableStateOf(false) }
     var locationOpen by remember { mutableStateOf<com.chathala.hala.feature.stories.data.StoryLocationTag?>(null) }
     var burst by remember { mutableStateOf<Pair<String, Long>?>(null) }
+    // حقل الردّ: الكتابة والإرسال يوقفان العدّ، والنصّ يخصّ القصة الحالية وحدها
+    var replyText by remember(currentId) { mutableStateOf("") }
+    var replyFocused by remember { mutableStateOf(false) }
+    var replySending by remember { mutableStateOf(false) }
+    var replyClosed by remember { mutableStateOf(app.storyReplies.isClosed(owner.id)) }
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     var imageReady by remember(currentId) { mutableStateOf(current?.isText == true) }
 
     // ── الإعلان بين القصص (لا لقصصي ولا لهلا+) ──
@@ -221,7 +230,7 @@ private fun StoryViewerContent(
     var adDue by remember { mutableStateOf(false) }
     var adThen by remember { mutableStateOf<(() -> Unit)?>(null) }
 
-    val paused = holding || menuOpen || viewersOpen || confirmDelete || reportOpen || reactionsOpen || locationOpen != null || !imageReady || adThen != null
+    val paused = holding || menuOpen || viewersOpen || confirmDelete || reportOpen || reactionsOpen || replyFocused || replySending || locationOpen != null || !imageReady || adThen != null
 
     fun proceed(action: () -> Unit) {
         if (adDue && nativeAd != null) {
@@ -255,6 +264,27 @@ private fun StoryViewerContent(
                 if (j >= 0) othersStories[j] = othersStories[j].copy(myReaction = previous)
                 context.showToast(r.message)
             }
+        }
+    }
+
+    fun sendReply() {
+        val s = current ?: return
+        val text = replyText.trim()
+        if (text.isEmpty() || replySending) return
+        replySending = true
+        scope.launch {
+            when (val r = app.storyReplies.reply(s.id, owner.id, text)) {
+                is StoryReplyResult.Sent -> {
+                    replyText = ""
+                    focusManager.clearFocus()
+                    onReplied(r.message)
+                    context.showToast(S.get(R.string.story_reply_sent, owner.name))
+                }
+                StoryReplyResult.Closed -> { replyClosed = true; focusManager.clearFocus() }
+                // النصّ يبقى في الحقل ليُعدَّل أو يُعاد إرساله
+                is StoryReplyResult.Failed -> context.showToast(r.reason)
+            }
+            replySending = false
         }
     }
 
@@ -386,7 +416,8 @@ private fun StoryViewerContent(
                         name = if (isMine) S.get(R.string.story_yours) else owner.name,
                         image = owner.image,
                         time = NotificationFormat.timeAgo(current.createdAt),
-                        onClose = ::close
+                        onClose = ::close,
+                        onMore = if (isMine) null else ({ menuOpen = true })
                     )
                     if (isMine && current.isHeld) {
                         Spacer(Modifier.height(10.dp))
@@ -409,6 +440,15 @@ private fun StoryViewerContent(
                     }
                 }
 
+                if (replyFocused) {
+                    // الضغط خارج الحقل يغلق لوحة المفاتيح فقط — لا انتقال للقصة التالية
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.25f))
+                            .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } }
+                    )
+                }
                 Row(
                     Modifier
                         .align(Alignment.BottomCenter)
@@ -451,25 +491,33 @@ private fun StoryViewerContent(
                         }
                         RoundAction(Icons.Filled.MoreHoriz) { menuOpen = true }
                     } else {
-                        if (onMessage != null) {
-                            Button(
-                                onClick = { onDismiss(); onMessage() },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color.White.copy(alpha = 0.18f), contentColor = Color.White),
+                        if (replyClosed) {
+                            Text(
+                                S.get(R.string.story_reply_closed, owner.name),
+                                color = Color.White.copy(alpha = 0.8f),
+                                fontSize = 13.sp,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                 modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(Icons.Filled.ChatBubble, null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text(S.get(R.string.story_message_user, owner.name), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            )
+                        } else {
+                            StoryReplyField(
+                                text = replyText,
+                                onTextChange = { replyText = it.take(STORY_REPLY_MAX) },
+                                hint = S.get(R.string.story_reply_hint, owner.name),
+                                sending = replySending,
+                                onFocusChange = { replyFocused = it },
+                                onSend = ::sendReply,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        // أثناء الكتابة المساحة كلها للنصّ
+                        if (!replyFocused) {
+                            if (onMessage != null && replyText.isEmpty()) {
+                                RoundAction(Icons.Filled.ChatBubble) { onDismiss(); onMessage() }
                             }
-                        } else Spacer(Modifier.weight(1f))
-                        // ❤️ سريع (ضغطة ثانية تزيله) + 😊 يفتح صفّ التفاعلات
-                        val mine = current.myReaction
-                        ReactionAction(
-                            label = if (mine != null) mine else null,
-                            onClick = { react(mine ?: "❤️") }
-                        )
-                        RoundAction(Icons.Filled.AddReaction) { reactionsOpen = !reactionsOpen }
-                        RoundAction(Icons.Filled.MoreHoriz) { menuOpen = true }
+                            // القلب يفتح صفّ التفاعلات ويعرض تفاعلي إن وُجد
+                            ReactionAction(label = current.myReaction, onClick = { reactionsOpen = !reactionsOpen })
+                        }
                     }
                 }
                 if (!isMine && reactionsOpen) {
@@ -626,7 +674,7 @@ private fun SegmentedProgress(count: Int, index: Int, progress: Float) {
 }
 
 @Composable
-private fun ViewerHeader(name: String, image: String?, time: String, onClose: () -> Unit) {
+private fun ViewerHeader(name: String, image: String?, time: String, onClose: () -> Unit, onMore: (() -> Unit)? = null) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         HalaAsyncImage(
             model = image,
@@ -638,6 +686,9 @@ private fun ViewerHeader(name: String, image: String?, time: String, onClose: ()
         Column(Modifier.weight(1f)) {
             Text(name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (time.isNotBlank()) Text(time, color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp)
+        }
+        if (onMore != null) IconButton(onClick = onMore) {
+            Icon(Icons.Filled.MoreHoriz, contentDescription = S.get(R.string.story_more), tint = Color.White)
         }
         IconButton(onClick = onClose) {
             Icon(Icons.Filled.Close, contentDescription = S.get(R.string.action_close), tint = Color.White)

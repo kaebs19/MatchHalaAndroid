@@ -52,7 +52,9 @@ data class DiscoverCard(
 data class RequestConversationRequest(
     val targetUserId: String,
     val initialMessage: String? = null,
-    val isSuperLike: Boolean = false
+    val isSuperLike: Boolean = false,
+    /** الطلب يبدأ بردّ على قصة — لا يُحسب من حدود الطلبات، والنصّ يُرسل بعده. */
+    val storyId: String? = null
 )
 
 @JsonClass(generateAdapter = true)

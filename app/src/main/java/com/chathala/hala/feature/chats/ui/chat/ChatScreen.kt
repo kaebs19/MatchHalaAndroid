@@ -129,6 +129,7 @@ fun ChatScreen(
     var showMuteDialog by remember { mutableStateOf(false) }
     var showChatModeDialog by remember { mutableStateOf(false) }
     var storyViewerOpen by remember { mutableStateOf(false) }
+    var storyStartId by remember { mutableStateOf<String?>(null) }
     val storyManager = (LocalContext.current.applicationContext as com.chathala.hala.HalaApp).storyManager
     LaunchedEffect(state.otherUserId) {
         state.otherUserId?.let { storyManager.loadStatuses(listOf(it)) }
@@ -432,6 +433,10 @@ fun ChatScreen(
                                                 videoState = videoRowState(msg, isMine, outgoing, state),
                                                 onOpenVideo = { m -> viewModel.openVideo(m) },
                                                 onReportMedia = { m, reason -> viewModel.reportMedia(m.id, reason) },
+                                                onOpenStory = { ref ->
+                                                    storyStartId = ref.story
+                                                    storyViewerOpen = true
+                                                },
                                                 onReportMoney = { notice ->
                                                     moneyReport = notice
                                                     showReportSheet = true
@@ -689,9 +694,10 @@ fun ChatScreen(
         com.chathala.hala.feature.stories.ui.StoryViewer(
             owner = com.chathala.hala.feature.stories.ui.StoryOwner(state.otherUserId!!, state.otherUserName.orEmpty(), state.otherUserAvatar),
             isMine = false,
-            onDismiss = { storyViewerOpen = false },
-            // «مراسلة» تعود للمحادثة نفسها
-            onMessage = {}
+            onDismiss = { storyViewerOpen = false; storyStartId = null },
+            startStoryId = storyStartId,
+            // الردّ يصل هنا — لا حاجة لزرّ «مراسلة» داخل المحادثة نفسها
+            onReplied = viewModel::onStoryReplied
         )
     }
 

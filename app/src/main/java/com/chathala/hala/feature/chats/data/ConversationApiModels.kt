@@ -79,6 +79,7 @@ data class LastMessage(
 @JsonClass(generateAdapter = true)
 data class InitialMessage(
     val content: String? = null,
+    val storyRef: StoryRef? = null,
     val createdAt: String? = null
 )
 

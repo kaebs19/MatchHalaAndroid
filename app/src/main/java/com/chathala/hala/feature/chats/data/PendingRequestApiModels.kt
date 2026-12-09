@@ -24,11 +24,21 @@ data class PendingRequest(
     val isSuperLike: Boolean? = null,
     val creator: PendingRequestCreator? = null,
     val initialMessage: InitialMessage? = null,
+    /** آخر 5 رسائل من المُرسل — وحدها تحمل القصة التي رُدّ عليها. */
+    val initialMessages: List<InitialMessage>? = null,
+    /** story_reply = بدأ الطلب بردّ على قصة. */
+    val origin: String? = null,
     val createdAt: String? = null,
     // ── المُرسَلة فقط (من sent-requests) ──
     val expiresAt: String? = null,
     val reminderSent: Boolean? = null
-)
+) {
+    val isStoryReply: Boolean get() = origin == "story_reply"
+
+    val storyRef: StoryRef?
+        get() = if (!isStoryReply) null
+        else initialMessages?.firstNotNullOfOrNull { it.storyRef } ?: initialMessage?.storyRef
+}
 
 @JsonClass(generateAdapter = true)
 data class PendingRequestCreator(

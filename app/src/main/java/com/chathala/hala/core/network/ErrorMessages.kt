@@ -50,6 +50,8 @@ object ErrorMessages {
 
             "IMAGE_NUDITY_BLOCKED" -> S.get(R.string.err_image_under_review)
 
+            "STORY_UNAVAILABLE" -> S.get(R.string.story_unavailable)
+
             // البلاغ
             "REPORT_TARGET_UNAVAILABLE" -> S.get(R.string.report_target_unavailable)
             "REPORT_COOLDOWN" -> S.get(R.string.report_cooldown)

@@ -304,6 +304,33 @@ private fun RequestContent(
 
         Spacer(Modifier.height(28.dp))
 
+        req.storyRef?.let { ref ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                com.chathala.hala.feature.stories.ui.StoryRefThumb(ref, Modifier.size(width = 60.dp, height = 90.dp))
+                Spacer(Modifier.size(14.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = S.get(R.string.story_ref_to_me),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = S.get(if (ref.isExpired()) R.string.story_ref_expired else R.string.story_ref_accept_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(Modifier.height(20.dp))
+        }
+
         val greeting = req.initialMessage?.content?.takeIf { it.isNotBlank() }
         if (greeting != null) {
             Row(

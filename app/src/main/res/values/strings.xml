@@ -1764,4 +1764,18 @@
     <string name="hidden_delete_hint">تريد حذف حسابك نهائياً؟ أعد تنشيطه ثم اختر «حذف الحساب» من الإعدادات.</string>
     <string name="hidden_expired">انتهت صلاحية الطلب، سجّل الدخول من جديد</string>
     <string name="hidden_welcome_back">أهلاً بعودتك. عاد حسابك كما تركته.</string>
+    <!-- الردّ على القصة -->
+    <string name="story_reply_hint">ردّ على %1$s…</string>
+    <string name="story_reply_send">إرسال الردّ</string>
+    <string name="story_reply_sent">أُرسل ردّك إلى %1$s</string>
+    <string name="story_reply_failed">تعذّر إرسال الردّ</string>
+    <string name="story_reply_closed">%1$s لا يستقبل رسائل حالياً</string>
+    <string name="story_unavailable">انتهت القصة أو لم تعد متاحة</string>
+    <string name="story_ref_to_me">ردّ على قصتك</string>
+    <string name="story_ref_by_me">ردّك على قصته</string>
+    <string name="story_ref_expired">القصة لم تعد متاحة</string>
+    <string name="story_ref_photo">قصة</string>
+    <string name="story_ref_accept_hint">اقبل الطلب لتكمل الحديث معه، أو ارفضه.</string>
+    <!-- عارض القصص -->
+    <string name="story_more">خيارات القصة</string>
 </resources>

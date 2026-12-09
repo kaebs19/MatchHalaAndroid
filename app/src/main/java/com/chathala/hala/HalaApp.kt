@@ -127,6 +127,9 @@ class HalaApp : Application(), coil.ImageLoaderFactory {
     lateinit var chatsCacheStorage: ChatsCacheStorage
         private set
 
+    lateinit var storyReplies: com.chathala.hala.feature.stories.data.StoryReplySender
+        private set
+
     lateinit var blockingRepository: BlockingRepository
         private set
 
@@ -254,6 +257,7 @@ class HalaApp : Application(), coil.ImageLoaderFactory {
             storyManager.reset()
             presenceCenter.clear()
             supportStore.clear()
+            if (::storyReplies.isInitialized) storyReplies.clear()
             if (::reportRepository.isInitialized) reportRepository.clear()
             chatComposerStorage.clear()
             chatAttachments.clear()
@@ -277,6 +281,7 @@ class HalaApp : Application(), coil.ImageLoaderFactory {
         notificationsRepository = NotificationsRepository(tokenStorage = tokenStorage)
         conversationsRepository = ConversationsRepository(tokenStorage = tokenStorage)
         messagesRepository = MessagesRepository(tokenStorage = tokenStorage)
+        storyReplies = com.chathala.hala.feature.stories.data.StoryReplySender(conversationsRepository, messagesRepository, chatsCacheStorage)
         val outgoingSender = com.chathala.hala.feature.chats.data.OutgoingMessageSender(applicationContext, messagesRepository)
         chatSendCoordinator = com.chathala.hala.feature.chats.data.ChatSendCoordinator(
             storage = chatComposerStorage, tokens = tokenStorage, scope = appScope,

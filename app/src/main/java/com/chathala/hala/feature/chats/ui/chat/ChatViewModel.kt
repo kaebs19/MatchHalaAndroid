@@ -440,6 +440,12 @@ class ChatViewModel(
         }
     }
 
+    /** ردّ أُرسل من عارض القصص فوق هذه المحادثة — السوكِت يتجاهل رسائلي. */
+    fun onStoryReplied(message: Message) = _state.update {
+        if (message.conversation != conversationId || it.messages.any { m -> m.id == message.id }) it
+        else it.copy(messages = it.messages + message)
+    }
+
     fun dismissAfterReport() = _state.update { it.copy(showAfterReport = false) }
 
     // ── Block ─────────────────────────────────────────────────────

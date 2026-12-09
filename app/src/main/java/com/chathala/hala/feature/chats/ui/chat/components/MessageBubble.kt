@@ -111,6 +111,8 @@ fun MessageBubble(
     onReportMedia: (Message, com.chathala.hala.feature.reporting.data.ReportReason) -> Unit = { _, _ -> },
     /** زرّ «إبلاغ» في بطاقة «طلب أموال». */
     onReportMoney: (com.chathala.hala.feature.chats.data.SafetyNotice) -> Unit = {},
+    /** الضغط على اقتباس القصة المردود عليها. */
+    onOpenStory: (com.chathala.hala.feature.chats.data.StoryRef) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     // محتوى حساس — يُعرض للمُستقبِل فقط قبل الكشف
@@ -144,7 +146,16 @@ fun MessageBubble(
 
     // ملصق من لوحة التحكم — بلا فقاعة، يقفز عند الضغط ولا يُفتح، والضغط المطوّل للقائمة
     if (message.isSticker()) {
-        StickerMessage(message, isMine, isPending, onLongPress = { onLongPress(message) }, modifier = modifier)
+        Column(modifier.fillMaxWidth(), horizontalAlignment = if (isMine) Alignment.End else Alignment.Start) {
+            message.storyRef?.let { ref ->
+                com.chathala.hala.feature.stories.ui.StoryRefQuote(
+                    ref = ref,
+                    isMyStory = ref.owner == currentUserId,
+                    onOpen = { onOpenStory(ref) }
+                )
+            }
+            StickerMessage(message, isMine, isPending, onLongPress = { onLongPress(message) }, modifier = Modifier)
+        }
         return
     }
     // فقاعة الطرف الآخر بلون السطح مع حدّ شعري — كانت تذوب في خلفية المحادثة المنقوشة
@@ -181,6 +192,13 @@ fun MessageBubble(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = if (isMine) Alignment.End else Alignment.Start
     ) {
+        message.storyRef?.let { ref ->
+            com.chathala.hala.feature.stories.ui.StoryRefQuote(
+                ref = ref,
+                isMyStory = ref.owner == currentUserId,
+                onOpen = { onOpenStory(ref) }
+            )
+        }
         // اقتباس الرد فوق الفقاعة (نمط iOS 11.6): خطّ موصل على الحافة الخارجية + «↩ رددتَ على…»
         // + بطاقة صلبة بإطار رفيع، ومسافة 4dp قبل الفقاعة بلا تداخل — قابل للنقر للقفز
         message.replyTo?.let { replyTo ->

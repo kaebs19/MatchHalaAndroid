@@ -355,6 +355,18 @@ private fun RequestListItem(
                     )
                 }
 
+                if (!isSent && request.isStoryReply) {
+                    Text(
+                        text = S.get(R.string.story_ref_to_me),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
+                }
+
                 // السطر الثاني: معاينة الرسالة إن وُجدت، وإلا نص الحالة — مع شارة "جديد" على الطرف
                 val initial = request.initialMessage?.content?.takeIf { it.isNotBlank() }
                 if (isSent) {
@@ -373,6 +385,11 @@ private fun RequestListItem(
                     )
                     if (!isSent) ReceivedBadge(request, isPriority)
                 }
+            }
+
+            if (!isSent) request.storyRef?.let { ref ->
+                Spacer(Modifier.size(10.dp))
+                com.chathala.hala.feature.stories.ui.StoryRefThumb(ref, Modifier.size(width = 36.dp, height = 52.dp))
             }
 
             // المرسَلة فقط: زر إلغاء صغير. المستلَمة: نقرة على الصف تفتح المعاينة.

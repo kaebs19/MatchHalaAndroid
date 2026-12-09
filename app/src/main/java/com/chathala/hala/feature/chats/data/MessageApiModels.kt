@@ -46,6 +46,8 @@ data class Message(
     val isExternalPromoBlocked: Boolean? = null,  // blocked due to external account sharing
     val externalPromoCategories: List<String>? = null,
     val replyTo: MessageReply? = null,
+    /** ↩️ القصة التي رُدّ عليها. */
+    val storyRef: StoryRef? = null,
     // ── تعديل (بريميوم) ──
     val isEdited: Boolean? = null,
     val editedAt: String? = null,
@@ -65,6 +67,27 @@ data class Message(
     // ── reactions ──
     val reactions: List<Reaction>? = null
 )
+
+/**
+ * لقطة مرجعية من الخادم للقصة التي رُدّ عليها، بلا نسخة من الصورة: الرابط يختفي بانتهاء
+ * القصة، فبعد [expiresAt] يُعرض «القصة لم تعد متاحة».
+ */
+@JsonClass(generateAdapter = true)
+data class StoryRef(
+    val story: String? = null,
+    val owner: String? = null,
+    /** image | text */
+    val kind: String? = null,
+    val text: String? = null,
+    val background: Int? = null,
+    val imageUrl: String? = null,
+    val expiresAt: String? = null
+) {
+    val isText: Boolean get() = kind == "text"
+
+    fun isExpired(now: Long = System.currentTimeMillis()): Boolean =
+        com.chathala.hala.core.presence.parseServerTime(expiresAt)?.let { it <= now } ?: false
+}
 
 @JsonClass(generateAdapter = true)
 data class EditMessageRequest(val content: String)
@@ -185,7 +208,9 @@ data class SendMessageRequest(
     val conversationId: String,
     val content: String,
     val type: String = "text",
-    val replyTo: String? = null
+    val replyTo: String? = null,
+    /** ردّ على قصة الطرف الآخر — 410 STORY_UNAVAILABLE إن انتهت. */
+    val storyId: String? = null
 )
 
 @JsonClass(generateAdapter = true)

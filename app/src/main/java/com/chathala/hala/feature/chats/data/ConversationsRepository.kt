@@ -122,6 +122,18 @@ class ConversationsRepository(
         S.serverOr(resp.message, R.string.conv_request_sent)
     }
 
+    /** طلب يبدأ بردّ على قصة — يُرجع معرّف المحادثة الجديدة أو القائمة. */
+    suspend fun requestStoryReply(targetUserId: String, storyId: String): NetworkResult<String> = safeApiCall {
+        val resp = api.requestConversation(
+            bearer = bearer(),
+            body = com.chathala.hala.feature.discover.data.RequestConversationRequest(
+                targetUserId = targetUserId,
+                storyId = storyId
+            )
+        )
+        resp.data?.conversation?.id ?: throw IllegalStateException(S.get(R.string.story_reply_failed))
+    }
+
     suspend fun setMute(
         conversationId: String,
         muted: Boolean,

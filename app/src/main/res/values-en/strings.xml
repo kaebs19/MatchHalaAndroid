@@ -1686,4 +1686,18 @@
     <string name="hidden_delete_hint">Want to delete your account for good? Reactivate it, then choose Delete account in Settings.</string>
     <string name="hidden_expired">Request expired, please sign in again</string>
     <string name="hidden_welcome_back">Welcome back. Your account is just as you left it.</string>
+    <!-- الردّ على القصة -->
+    <string name="story_reply_hint">Reply to %1$s…</string>
+    <string name="story_reply_send">Send reply</string>
+    <string name="story_reply_sent">Reply sent to %1$s</string>
+    <string name="story_reply_failed">Couldn\'t send reply</string>
+    <string name="story_reply_closed">%1$s isn\'t receiving messages right now</string>
+    <string name="story_unavailable">This story has ended or is no longer available</string>
+    <string name="story_ref_to_me">Replied to your story</string>
+    <string name="story_ref_by_me">You replied to their story</string>
+    <string name="story_ref_expired">Story no longer available</string>
+    <string name="story_ref_photo">Story</string>
+    <string name="story_ref_accept_hint">Accept to keep talking, or decline.</string>
+    <!-- عارض القصص -->
+    <string name="story_more">Story options</string>
 </resources>

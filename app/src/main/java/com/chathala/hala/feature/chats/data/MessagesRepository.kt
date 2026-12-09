@@ -35,7 +35,8 @@ class MessagesRepository(
         conversationId: String,
         content: String,
         replyTo: String? = null,
-        expectedSessionId: String? = null
+        expectedSessionId: String? = null,
+        storyId: String? = null
     ): NetworkResult<Triple<Message?, ExternalPromoBlockedInfo?, MessagingLockedInfo?>> = safeApiCall {
         val resp = api.sendMessage(
             bearer = bearer(expectedSessionId),
@@ -43,7 +44,8 @@ class MessagesRepository(
                 conversationId = conversationId,
                 content = content,
                 type = "text",
-                replyTo = replyTo
+                replyTo = replyTo,
+                storyId = storyId
             )
         )
         // إذا كانت المراسلة مقيّدة — لا رسالة، نُرجع معلومات التقييد
