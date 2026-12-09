@@ -28,6 +28,8 @@ data class SuspendedUiState(
     val detailsError: String? = null,
     val account: AccountSuspensionInfo? = null,
     val device: DeviceBanData? = null,
+    /** القائمة السوداء التي تشمل هذا الحساب/الجهاز — الردّ 403 لا يميّزها عن الإيقاف العادي. */
+    val blacklist: DeviceBanData? = null,
     val canAppeal: Boolean = true,
     val submitting: Boolean = false,
     val appealError: String? = null,
@@ -61,7 +63,16 @@ class SuspendedViewModel(
             SuspensionMode.ACCOUNT -> {
                 enrichFromCachedUser()
                 loadPreviousAppeals()
+                loadBlacklist()
             }
+        }
+    }
+
+    /** الحساب الموقوف: هل هو ضمن القائمة السوداء؟ — فحص الجهاز وحده يعرفها. */
+    private fun loadBlacklist() {
+        viewModelScope.launch {
+            val ban = (repo.checkDeviceBan() as? NetworkResult.Success)?.data ?: return@launch
+            if (ban.isBlacklist) _state.update { it.copy(blacklist = ban) }
         }
     }
 
@@ -103,6 +114,7 @@ class SuspendedViewModel(
                     it.copy(
                         loadingDetails = false,
                         device = r.data,
+                        blacklist = r.data.takeIf { d -> d.isBlacklist },
                         canAppeal = r.data.canAppeal
                     )
                 }

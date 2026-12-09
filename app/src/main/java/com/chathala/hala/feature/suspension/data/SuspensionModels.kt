@@ -59,8 +59,14 @@ data class DeviceBanData(
     val bannedAt: String? = null,
     val bannedBy: String? = null,
     val originalAccount: OriginalAccount? = null,
-    val canAppeal: Boolean = false
-)
+    val canAppeal: Boolean = false,
+    /** موعد رفع القائمة السوداء المؤقتة — null = بلا مدة. */
+    val until: String? = null,
+    /** منع تسجيل (القائمة السوداء) لا حظر جهاز عادي. */
+    val blacklist: Boolean? = null
+) {
+    val isBlacklist: Boolean get() = banned && blacklist == true
+}
 
 @JsonClass(generateAdapter = true)
 data class OriginalAccount(

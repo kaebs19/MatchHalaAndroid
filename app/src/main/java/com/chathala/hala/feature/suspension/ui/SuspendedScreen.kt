@@ -57,7 +57,6 @@ import com.chathala.hala.ui.components.TextLink
 import com.chathala.hala.ui.theme.HalaDimens
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @Composable
 fun SuspendedScreen(
@@ -121,7 +120,12 @@ fun SuspendedScreen(
     ) {
         // ── رأس الشاشة ───────────────────────────────────────────
         val headerIcon = if (mode == SuspensionMode.DEVICE) Icons.Outlined.PhonelinkErase else Icons.Outlined.Block
+        val deviceLifted = mode == SuspensionMode.DEVICE && state.device?.banned == false
+        val blacklist = state.blacklist
+        val blacklistUntil = blacklist?.until?.let(::futureDate)
         val title = when {
+            deviceLifted -> S.get(R.string.status_device_lifted_title)
+            blacklist != null -> S.get(R.string.status_blacklist_title)
             mode == SuspensionMode.DEVICE -> S.get(R.string.device_banned_title)
             state.account?.isPermanent == true -> S.get(R.string.account_banned_permanently)
             else -> S.get(R.string.account_suspended_temporarily)
@@ -152,11 +156,25 @@ fun SuspendedScreen(
         )
         Spacer(Modifier.height(HalaDimens.Spacing.sm))
         Text(
-            text = S.get(R.string.suspension_policy_note),
+            text = when {
+                deviceLifted -> S.get(R.string.status_device_lifted_body)
+                blacklist != null ->
+                    if (blacklistUntil != null) S.get(R.string.status_until, blacklistUntil)
+                    else S.get(R.string.status_no_end)
+                mode == SuspensionMode.DEVICE -> S.get(R.string.status_device)
+                state.account?.isPermanent == true -> S.get(R.string.status_account_permanent)
+                else -> S.get(R.string.status_account_temp)
+            },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
+
+        if (deviceLifted) {
+            Spacer(Modifier.height(HalaDimens.Spacing.xl))
+            HalaPrimaryButton(text = S.get(R.string.btn_login), onClick = onBackToLogin)
+            return@Column
+        }
 
         // ── إعادة التحقق من رفع التعليق ──────────────────────────
         // فقط للتعليق أثناء الجلسة (token == null يعني وجود جلسة مخزّنة)؛
@@ -198,6 +216,9 @@ fun SuspendedScreen(
             }
         }
 
+        Spacer(Modifier.height(HalaDimens.Spacing.xl))
+
+        PolicyCard(mode, blacklist != null)
         Spacer(Modifier.height(HalaDimens.Spacing.xl))
 
         // ── قسم الاستئناف ────────────────────────────────────────
@@ -251,8 +272,9 @@ fun SuspendedScreen(
         }
 
         Spacer(Modifier.height(HalaDimens.Spacing.lg))
-        // زر ثانوي غير بارز — تسجيل الخروج
-        TextButton(onClick = { showExitConfirm = true }) {
+        // زر ثانوي غير بارز — تسجيل الخروج. لا خروج والجهاز نفسه ممنوع: لا يفيد إلا لتجربة حساب آخر
+        val deviceBlocked = mode == SuspensionMode.DEVICE || blacklist != null
+        if (!deviceBlocked) TextButton(onClick = { showExitConfirm = true }) {
             Text(
                 text = S.get(R.string.action_sign_out),
                 style = MaterialTheme.typography.bodyMedium,
@@ -300,6 +322,30 @@ private fun PreviousAppealsCard(appeals: List<com.chathala.hala.feature.settings
                         .background(statusColor.copy(alpha = 0.15f))
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 )
+            }
+        }
+    }
+}
+
+/** ما الذي يشمله الإجراء — يختلف بين الحساب والجهاز والقائمة السوداء. */
+@Composable
+private fun PolicyCard(mode: SuspensionMode, blacklist: Boolean) {
+    val rows = when {
+        blacklist -> listOf(R.string.policy_blacklist_scope, R.string.policy_review)
+        mode == SuspensionMode.DEVICE -> listOf(R.string.policy_device_scope, R.string.policy_evasion_device, R.string.policy_review)
+        else -> listOf(R.string.policy_account_scope, R.string.policy_evasion_account, R.string.policy_review)
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f)
+    ) {
+        Column(
+            modifier = Modifier.padding(HalaDimens.Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(HalaDimens.Spacing.sm)
+        ) {
+            rows.forEach {
+                Text("• " + S.get(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
             }
         }
     }
@@ -353,35 +399,13 @@ private fun DeviceDetailsCard(device: DeviceBanData) {
         // بطاقة تفاصيل الحظر
         DetailCard(icon = Icons.Outlined.Block, heading = S.get(R.string.ban_details_title)) {
             DetailRow(S.get(R.string.label_ban_reason), device.reason?.takeIf { it.isNotBlank() } ?: S.get(R.string.violation_policy_breach))
+            if (device.isBlacklist) {
+                DetailRow(S.get(R.string.label_blocked_until), device.until?.let(::futureDate) ?: S.get(R.string.status_no_end))
+            }
             device.bannedAt?.let { DetailRow(S.get(R.string.label_ban_date), formatDate(it)) }
             device.bannedBy?.let { DetailRow(S.get(R.string.label_ban_source), bannedByLabel(it)) }
         }
 
-        Spacer(Modifier.height(HalaDimens.Spacing.lg))
-
-        // تنبيه مهم
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f),
-            tonalElevation = 0.dp
-        ) {
-            Row(modifier = Modifier.padding(HalaDimens.Spacing.lg)) {
-                Icon(
-                    imageVector = Icons.Outlined.Block,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.size(HalaDimens.Icon.md)
-                )
-                Spacer(Modifier.size(HalaDimens.Spacing.sm))
-                Text(
-                    text = S.get(R.string.device_no_new_account) +
-                        S.get(R.string.device_appeal_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-        }
     }
 }
 
@@ -573,11 +597,17 @@ private fun WelcomeBackDialog(onEnter: () -> Unit) {
 }
 
 /** يحوّل تاريخ ISO إلى صيغة عربية مختصرة؛ يرجّع القيمة كما هي إن تعذّر التحليل. */
+/** التاريخ منسّقاً إن كان في المستقبل — وإلا null (انتهى أو غير مقروء). */
+private fun futureDate(iso: String): String? {
+    val at = com.chathala.hala.core.presence.parseServerTime(iso) ?: return null
+    return if (at > System.currentTimeMillis()) formatDate(iso) else null
+}
+
 private fun formatDate(iso: String?): String {
     if (iso.isNullOrBlank()) return S.get(R.string.label_unspecified)
     return try {
         val dt = OffsetDateTime.parse(iso)
-        dt.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("ar")))
+        dt.format(DateTimeFormatter.ofPattern("d MMMM yyyy", com.chathala.hala.core.i18n.LocaleManager.locale))
     } catch (_: Exception) {
         iso
     }
