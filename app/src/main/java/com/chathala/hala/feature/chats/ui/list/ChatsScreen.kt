@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import com.chathala.hala.core.ads.AdConfig
 import com.chathala.hala.core.ads.BannerAd
@@ -153,6 +154,16 @@ fun ChatsScreen(
                 state.filter == ChatsFilter.ALL && state.searchQuery.isBlank()
             }
 
+            // LazyColumn تثبّت أول عنصر ظاهر بمفتاحه، فما يُدرج فوقه (فريق هلا، أو محادثة صعدت برسالة
+            // جديدة) يبقى خارج الشاشة. من كان عند الأعلى يبقى عنده؛ ومن مرّر لا يتحرّك.
+            val listState = rememberLazyListState()
+            val topKey = if (supportSummary != null) "support-thread" else state.visible.firstOrNull()?.id
+            LaunchedEffect(topKey) {
+                if (listState.firstVisibleItemIndex <= 1 && listState.firstVisibleItemScrollOffset == 0) {
+                    listState.scrollToItem(0)
+                }
+            }
+
             PullToRefreshBox(
                 isRefreshing = state.refreshing,
                 onRefresh = { viewModel.refresh() },
@@ -170,6 +181,7 @@ fun ChatsScreen(
                     }
                     state.visible.isEmpty() -> EmptyChats(state.filter, state.searchQuery.isNotBlank())
                     else -> LazyColumn(
+                        state = listState,
                         modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(0.dp)
                     ) {
