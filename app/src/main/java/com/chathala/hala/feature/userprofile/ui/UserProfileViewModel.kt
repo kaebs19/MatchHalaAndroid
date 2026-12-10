@@ -41,12 +41,24 @@ data class UserProfileState(
     val reporting: Boolean = false,
     val showAfterReport: Boolean = false,
     val reported: Boolean = false,
-    val currentUserPremium: Boolean = false,
+    val me: com.chathala.hala.feature.user.data.User? = null,
+    val replying: Boolean = false,
     // ── الصداقة ──
     val friendStatus: FriendStatus = FriendStatus.NONE,
     val friendshipId: String? = null,
     val friendWorking: Boolean = false
-)
+) {
+    val currentUserPremium: Boolean get() = me?.isPremium == true
+
+    /** «معاينة ملفي» — كما يراني الآخرون، بلا أزرار. */
+    val isSelf: Boolean get() = user != null && user.id == me?.id
+
+    val compatibility by lazy(LazyThreadSafetyMode.NONE) {
+        val mine = me
+        if (mine == null || user == null || isSelf) null
+        else com.chathala.hala.feature.userprofile.data.ProfileCompatibility.compute(mine, user)
+    }
+}
 
 class UserProfileViewModel(
     private val userId: String,
@@ -57,7 +69,8 @@ class UserProfileViewModel(
     private val userRepo: UserRepository,
     private val friends: FriendsRepository,
     private val visitors: com.chathala.hala.feature.visitors.data.VisitorsRepository,
-    private val profileRepo: com.chathala.hala.feature.profile.data.ProfileRepository
+    private val profileRepo: com.chathala.hala.feature.profile.data.ProfileRepository,
+    private val replies: com.chathala.hala.feature.stories.data.StoryReplySender
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(UserProfileState())
@@ -78,7 +91,7 @@ class UserProfileViewModel(
         viewModelScope.launch { runCatching { profileRepo.fetchInterests() } }
         viewModelScope.launch {
             userRepo.currentUser.collect { u ->
-                _state.update { it.copy(currentUserPremium = u?.isPremium == true) }
+                _state.update { it.copy(me = u) }
             }
         }
     }
@@ -249,6 +262,34 @@ class UserProfileViewModel(
         }
     }
 
+    /**
+     * ردّ على جواب «سؤال تعارف»: يقتبس السؤال والجواب (نفس صيغة iOS) ليعرف صاحبه على ماذا يُردّ.
+     * @param onResult null عند النجاح، وإلا سبب الفشل ليظهر داخل الورقة (الشريط السفلي تحجبه).
+     */
+    fun replyToPrompt(prompt: com.chathala.hala.feature.userprofile.data.ProfilePrompt, text: String, onResult: (String?) -> Unit) {
+        if (_state.value.replying || text.isBlank()) return
+        _state.update { it.copy(replying = true) }
+        val quote = "💬 «${prompt.localizedQuestion}» ${prompt.answer.orEmpty()}\n↩️ ${text.trim()}"
+        viewModelScope.launch {
+            val result = replies.replyToProfile(userId, quote) {
+                when (val r = discover.requestConversation(userId, quote)) {
+                    // محادثة قائمة: الخادم لا يكتب فيها نصّ الطلب، فيُرسل رسالةً
+                    is NetworkResult.Success -> NetworkResult.Success(r.data.conversationId.takeIf { _ -> r.data.isExisting })
+                    is NetworkResult.Error -> r
+                }
+            }
+            _state.update { it.copy(replying = false) }
+            when (result) {
+                null, is com.chathala.hala.feature.stories.data.StoryReplyResult.Sent -> {
+                    _message.tryEmit(S.get(R.string.prompt_reply_sent))
+                    onResult(null)
+                }
+                com.chathala.hala.feature.stories.data.StoryReplyResult.Closed -> onResult(S.get(R.string.profile_no_new_requests))
+                is com.chathala.hala.feature.stories.data.StoryReplyResult.Failed -> onResult(result.reason)
+            }
+        }
+    }
+
     fun blockUser() {
         if (_state.value.blocking || _state.value.blocked) return
         _state.update { it.copy(blocking = true) }
@@ -315,7 +356,8 @@ class UserProfileViewModel(
                     userRepo = app.userRepository,
                     friends = app.friendsRepository,
                     visitors = app.visitorsRepository,
-                    profileRepo = app.profileRepository
+                    profileRepo = app.profileRepository,
+                    replies = app.storyReplies
                 ) as T
             }
         }

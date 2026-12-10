@@ -130,6 +130,10 @@ class HalaApp : Application(), coil.ImageLoaderFactory {
     lateinit var storyReplies: com.chathala.hala.feature.stories.data.StoryReplySender
         private set
 
+    /** غلافي و«من أعجب بي». */
+    lateinit var profileExtras: com.chathala.hala.feature.profile.cover.ProfileExtrasRepository
+        private set
+
     lateinit var blockingRepository: BlockingRepository
         private set
 
@@ -250,6 +254,7 @@ class HalaApp : Application(), coil.ImageLoaderFactory {
             repo = com.chathala.hala.feature.stories.data.StoryRepository(tokenStorage = tokenStorage),
             socketEvents = socket.incoming
         )
+        profileExtras = com.chathala.hala.feature.profile.cover.ProfileExtrasRepository(tokens = tokenStorage)
         winBack = com.chathala.hala.feature.push.WinBackReminders(applicationContext, tokenStorage, appScope)
         tokenStorage.onSessionCleared = {
             winBack.cancel()
@@ -257,6 +262,7 @@ class HalaApp : Application(), coil.ImageLoaderFactory {
             storyManager.reset()
             presenceCenter.clear()
             supportStore.clear()
+            profileExtras.clear()
             if (::storyReplies.isInitialized) storyReplies.clear()
             if (::reportRepository.isInitialized) reportRepository.clear()
             chatComposerStorage.clear()

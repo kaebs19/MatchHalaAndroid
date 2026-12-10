@@ -124,6 +124,10 @@ object ApiClient {
         retrofit.create(com.chathala.hala.feature.stickers.StickerApi::class.java)
     }
 
+    val profileExtrasService: com.chathala.hala.feature.profile.cover.ProfileExtrasApi by lazy {
+        retrofit.create(com.chathala.hala.feature.profile.cover.ProfileExtrasApi::class.java)
+    }
+
     val bootstrapService: com.chathala.hala.core.session.data.BootstrapApi by lazy {
         retrofit.create(com.chathala.hala.core.session.data.BootstrapApi::class.java)
     }

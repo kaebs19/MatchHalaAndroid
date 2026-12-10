@@ -56,13 +56,27 @@ class StoryReplySender(
         }
     }
 
-    private suspend fun conversationWith(ownerId: String, storyId: String): NetworkResult<String> {
-        // ⚠️ المقبولة من الكاش أولاً: الخادم يرفض الطلب إن أوقف صاحبها الطلبات ولو بيننا محادثة
-        val open = cache.readConversations(cache.sessionId())?.let { acceptedConversationWith(it, ownerId) }
-        return open?.let { NetworkResult.Success(it) } ?: conversations.requestStoryReply(ownerId, storyId)
+    /**
+     * ردّ على جواب في ملفه: رسالة في محادثتنا المقبولة، وإلا طلب محادثة عادي بحدوده وفلاتره.
+     * @param request يُنشئ الطلب ويعيد معرّف محادثة قائمة لم يُكتب فيها النصّ بعد، أو null إن أُرسل مع الطلب.
+     */
+    suspend fun replyToProfile(ownerId: String, text: String, request: suspend () -> NetworkResult<String?>): StoryReplyResult? {
+        val open = acceptedConversation(ownerId) ?: when (val r = request()) {
+            is NetworkResult.Success -> r.data ?: return null
+            is NetworkResult.Error -> return failure(ownerId, r)
+        }
+        return sendText(open, ownerId, storyId = null, text = text)
     }
 
-    private suspend fun sendText(conversationId: String, ownerId: String, storyId: String, text: String): StoryReplyResult =
+    private suspend fun acceptedConversation(ownerId: String): String? =
+        cache.readConversations(cache.sessionId())?.let { acceptedConversationWith(it, ownerId) }
+
+    private suspend fun conversationWith(ownerId: String, storyId: String): NetworkResult<String> {
+        // ⚠️ المقبولة من الكاش أولاً: الخادم يرفض الطلب إن أوقف صاحبها الطلبات ولو بيننا محادثة
+        return acceptedConversation(ownerId)?.let { NetworkResult.Success(it) } ?: conversations.requestStoryReply(ownerId, storyId)
+    }
+
+    private suspend fun sendText(conversationId: String, ownerId: String, storyId: String?, text: String): StoryReplyResult =
         when (val r = messages.sendText(conversationId, text, storyId = storyId)) {
             is NetworkResult.Error -> failure(ownerId, r)
             is NetworkResult.Success -> {

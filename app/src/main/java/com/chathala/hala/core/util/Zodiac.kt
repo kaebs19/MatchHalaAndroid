@@ -20,6 +20,9 @@ object Zodiac {
         }.getOrNull()
     }
 
+    /** من اليوم والشهر وحدهما (العمر مخفيّ). */
+    fun fromDayMonth(day: Int, month: Int): ZodiacSign = compute(month, day)
+
     private fun parseDate(raw: String): LocalDate? {
         return runCatching {
             if (raw.length >= 10) LocalDate.parse(raw.substring(0, 10))
@@ -47,13 +50,17 @@ object Zodiac {
         if (birthDate.isNullOrBlank()) return null
         return runCatching {
             val date = parseDate(birthDate) ?: return null
-            val month = when (date.monthValue) {
-                1 -> "Jan"; 2 -> "Feb"; 3 -> "Mar"; 4 -> "Apr"
-                5 -> "May"; 6 -> "Jun"; 7 -> "Jul"; 8 -> "Aug"
-                9 -> "Sep"; 10 -> "Oct"; 11 -> "Nov"; 12 -> "Dec"
-                else -> ""
-            }
-            "${date.dayOfMonth} $month"
+            dayMonthLabel(date.dayOfMonth, date.monthValue)
         }.getOrNull()
+    }
+
+    fun dayMonthLabel(day: Int, monthValue: Int): String {
+        val month = when (monthValue) {
+            1 -> "Jan"; 2 -> "Feb"; 3 -> "Mar"; 4 -> "Apr"
+            5 -> "May"; 6 -> "Jun"; 7 -> "Jul"; 8 -> "Aug"
+            9 -> "Sep"; 10 -> "Oct"; 11 -> "Nov"; 12 -> "Dec"
+            else -> ""
+        }
+        return "$day $month"
     }
 }

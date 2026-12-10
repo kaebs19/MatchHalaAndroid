@@ -42,8 +42,30 @@ data class UserProfile(
     /** هل أعجبتُ به سابقاً — ليبدأ القلب بحالته الصحيحة. */
     val isLiked: Boolean? = null,
     /** يصل للمشرفين وحدهم — منه شارة الحساب الرسمي. */
-    val role: String? = null
+    val role: String? = null,
+    val profileCover: com.chathala.hala.feature.profile.cover.ProfileCover? = null,
+    /** يصل حتى مع إخفاء العمر: المخفيّ هو الرقم وحده. */
+    val birthDayMonth: BirthDayMonth? = null,
+    val isBirthdayToday: Boolean? = null,
+    val prompts: List<ProfilePrompt>? = null,
+    val userStatus: UserStatusLine? = null,
+    val mutualFriends: MutualFriends? = null,
+    /** minutes / hour / hours / day. */
+    val replySpeed: String? = null,
+    val userRank: UserRank? = null,
+    /** أخفت الإدارة الحساب: الصورة مموّهة والاسم مقنّع من الخادم. */
+    val isHidden: Boolean? = null,
+    /** مع isSuspendedAccount: أخفاه صاحبه بنفسه لا الإدارة. */
+    val isDeactivatedAccount: Boolean? = null
 ) {
+    /** الخادم يرسل الاسم الحقيقي للمخفيّ ويترك إخفاءه للتطبيق. */
+    val displayName: String get() =
+        if (isHidden == true) com.chathala.hala.core.i18n.S.get(com.chathala.hala.R.string.profile_hidden_user)
+        else name?.takeIf { it.isNotBlank() } ?: com.chathala.hala.core.i18n.S.get(com.chathala.hala.R.string.label_user)
+
+    /** الغلاف إن كانت هذه النسخة تعرف رسمه. */
+    val visibleCover get() = profileCover?.takeIf { it.isVisible && isHidden != true }
+
     /** كل الصور بترتيب الـ order + يبدأ بـ profileImage إذا وُجد. */
     val galleryUrls: List<String>
         get() {
@@ -56,6 +78,32 @@ data class UserProfile(
             return result
         }
 }
+
+@JsonClass(generateAdapter = true)
+data class BirthDayMonth(val day: Int, val month: Int)
+
+/** جواب «سؤال تعارف» — نصّ السؤال باللغتين من الخادم. */
+@JsonClass(generateAdapter = true)
+data class ProfilePrompt(
+    val key: String,
+    val question: String? = null,
+    val questionEn: String? = null,
+    val answer: String? = null
+) {
+    val localizedQuestion: String get() = com.chathala.hala.core.i18n.S.pick(question.orEmpty(), questionEn ?: question.orEmpty())
+}
+
+@JsonClass(generateAdapter = true)
+data class UserStatusLine(val text: String? = null, val emoji: String? = null)
+
+@JsonClass(generateAdapter = true)
+data class MutualFriends(val count: Int = 0, val users: List<MutualFriend> = emptyList())
+
+@JsonClass(generateAdapter = true)
+data class MutualFriend(val id: String, val name: String? = null, val profileImage: String? = null)
+
+@JsonClass(generateAdapter = true)
+data class UserRank(val labelAr: String? = null, val labelEn: String? = null, val emoji: String? = null)
 
 @JsonClass(generateAdapter = true)
 data class ProfilePhoto(

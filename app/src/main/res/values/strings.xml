@@ -1783,4 +1783,85 @@
     <string name="story_reply_sticker">ردّ بملصق</string>
     <string name="story_reply_sticker_to">ردّ بملصق على %1$s</string>
     <string name="story_reply_sticker_sent">أُرسل ملصقك إلى %1$s</string>
+    <!-- غلاف الملف -->
+    <string name="cover_title">غلاف الملف</string>
+    <string name="cover_button">الغلاف</string>
+    <string name="cover_your_photo">غلاف بصورتك</string>
+    <string name="cover_none">بلا غلاف</string>
+    <string name="cover_animated">غلاف متحرّك</string>
+    <string name="cover_animated_desc">الخلفية تتحرّك ببطء وتلمع فيها نقاط ضوء</string>
+    <string name="cover_premium_tag">هلا+</string>
+    <string name="cover_saved">حُفظ الغلاف</string>
+    <string name="cover_photo_unreadable">تعذّر فتح الصورة، جرّب صورة أخرى</string>
+    <string name="cover_cat_calm">هادئة</string>
+    <string name="cover_cat_romantic">رومانسية</string>
+    <string name="cover_cat_sports">رياضة</string>
+    <string name="cover_cat_occasions">مناسبات</string>
+    <string name="cover_cat_nature">طبيعة</string>
+    <string name="cover_cat_classic">كلاسيكية</string>
+    <!-- ملفي بالتبويبات -->
+    <string name="profile_menu_manage_stories">إدارة قصصي</string>
+    <string name="profile_action_edit">تعديل الملف</string>
+    <string name="profile_action_more">المزيد</string>
+    <string name="profile_action_settings">الإعدادات</string>
+    <string name="profile_tab_info">ملفي</string>
+    <string name="profile_tab_likes">الإعجابات</string>
+    <string name="profile_likes_empty_title">لا إعجابات بعد</string>
+    <string name="profile_likes_empty_desc">من يعجب بملفك سيظهر هنا.</string>
+    <string name="profile_likes_locked">اعرف من أعجب بك</string>
+    <string name="profile_visitors_locked">اعرف من زار ملفك</string>
+    <string name="profile_friend_requests_row">طلبات الصداقة</string>
+    <string name="profile_story_premium">المزيد مع هلا+</string>
+    <string name="profile_view_all">عرض الكل</string>
+    <string name="profile_retry">إعادة المحاولة</string>
+    <!-- اسم وعمر في خلية -->
+    <string name="profile_name_age_suffix">، %1$d</string>
+    <!-- ملف الآخرين بتصميم iOS -->
+    <string name="prompt_reply">ردّ</string>
+    <string name="prompt_reply_sent">أُرسل ردّك</string>
+    <string name="prompt_reply_hint">اكتب ردّك…</string>
+    <string name="prompt_reply_note">يصله ردّك مع السؤال والجواب، كطلب محادثة إن لم تكن بينكما محادثة.</string>
+    <string name="prompts_tab">التعارف</string>
+    <string name="compat_title">توافق %1$d%%</string>
+    <string name="compat_note">تقدير من ملفّيكما فقط — لا يراه غيرك.</string>
+    <string name="compat_between">بينكما: %1$s</string>
+    <string name="compat_shared_line">بينكما مشترك: %1$s</string>
+    <string name="compat_more">%1$s +%2$d</string>
+    <string name="compat_no_shared">لا اهتمامات مشتركة بعد</string>
+    <string name="compat_same_age">في نفس عمرك</string>
+    <string name="compat_near">قريب منك (%1$d كم)</string>
+    <string name="compat_far">على بُعد %1$d كم</string>
+    <string name="compat_same_country">من نفس دولتك</string>
+    <string name="mutual_with_names">%1$s: %2$s</string>
+    <string name="mutual_two_names">%1$s و%2$s</string>
+    <string name="reply_speed_minutes">يردّ عادةً خلال دقائق</string>
+    <string name="reply_speed_hour">يردّ عادةً خلال ساعة</string>
+    <string name="reply_speed_hours">يردّ عادةً خلال ساعات</string>
+    <string name="reply_speed_day">يردّ عادةً خلال يوم</string>
+    <string name="profile_preview_badge">هكذا يراك الآخرون</string>
+    <string name="profile_message_premium">لهلا+ فقط</string>
+    <string name="profile_message_closed">الطلبات موقوفة</string>
+    <string name="profile_hidden_user">مستخدم مخفي</string>
+    <string name="profile_suspended_title">حساب غير متاح</string>
+    <string name="profile_suspended_body">أُوقف هذا الحساب لمخالفته قواعد المجتمع.</string>
+    <string name="profile_deactivated_body">أخفى صاحب الحساب ملفه مؤقتاً.</string>
+    <string name="profile_last_seen">آخر ظهور %1$s</string>
+    <plurals name="compat_shared_count">
+        <item quantity="one">اهتمام مشترك واحد</item>
+        <item quantity="two">اهتمامان مشتركان</item>
+        <item quantity="few">%d اهتمامات مشتركة</item>
+        <item quantity="other">%d اهتماماً مشتركاً</item>
+    </plurals>
+    <plurals name="compat_age_diff">
+        <item quantity="one">فرق العمر سنة</item>
+        <item quantity="two">فرق العمر سنتان</item>
+        <item quantity="few">فرق العمر %d سنوات</item>
+        <item quantity="other">فرق العمر %d سنة</item>
+    </plurals>
+    <plurals name="mutual_friends_count">
+        <item quantity="one">صديق مشترك</item>
+        <item quantity="two">صديقان مشتركان</item>
+        <item quantity="few">%d أصدقاء مشتركين</item>
+        <item quantity="other">%d صديقاً مشتركاً</item>
+    </plurals>
 </resources>

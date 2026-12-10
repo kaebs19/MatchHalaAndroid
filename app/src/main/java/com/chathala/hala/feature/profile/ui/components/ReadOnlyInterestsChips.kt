@@ -26,6 +26,8 @@ import com.chathala.hala.core.data.Countries
 @Composable
 fun ReadOnlyInterestsChips(
     interestKeys: List<String>,
+    /** المشترك بيننا — أولاً وبلون ممتلئ. */
+    shared: Set<String> = emptySet(),
     modifier: Modifier = Modifier
 ) {
     if (interestKeys.isEmpty()) return
@@ -35,21 +37,21 @@ fun ReadOnlyInterestsChips(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        interestKeys.forEach { key ->
-            InterestPill(text = InterestsCatalog.label(key))
+        interestKeys.sortedByDescending { it in shared }.forEach { key ->
+            InterestPill(text = InterestsCatalog.label(key), highlighted = key in shared)
         }
     }
 }
 
 @Composable
-private fun InterestPill(text: String) {
+private fun InterestPill(text: String, highlighted: Boolean) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
-        color = MaterialTheme.colorScheme.primary,
+        color = if (highlighted) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = if (highlighted) 1f else 0.12f))
             .border(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f),

@@ -19,6 +19,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Panorama
+import androidx.compose.material.icons.filled.ContactPage
+import androidx.compose.material.icons.filled.AutoStories
+import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.QrCode
@@ -31,15 +35,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 /**
- * شريط أعلى صفحة الملف الشخصي — يُرسم فوق تدرّج الهيدر، لذا نصّه وأيقوناته بيضاء
- * داخل حاويات شفّافة. **ثلاثة أزرار فقط** (كانت خمسة فقُطع العنوان): الإعدادات ·
- * التعديل · ••• (رمز QR، معاينة ملفي، الثيم).
+ * شريط أعلى صفحة الملف الشخصي فوق الغلاف. **ثلاثة أزرار فقط** (كانت خمسة فقُطع العنوان):
+ * الإعدادات · التعديل · ••• (البقية).
  */
 @Composable
 fun ProfileHeaderBar(
@@ -49,7 +51,11 @@ fun ProfileHeaderBar(
     onTheme: () -> Unit,
     onEdit: () -> Unit,
     modifier: Modifier = Modifier,
-    onPreview: () -> Unit = {}
+    onPreview: () -> Unit,
+    onMyInfo: () -> Unit,
+    onCover: () -> Unit,
+    onNewStory: () -> Unit,
+    onManageStories: (() -> Unit)?
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     Row(
@@ -62,60 +68,58 @@ fun ProfileHeaderBar(
         Box {
             ActionPill(
                 actions = listOf(
-                    Icons.Filled.Edit to onEdit,
-                    Icons.Filled.MoreHoriz to { menuOpen = true }
+                    Triple(Icons.Filled.Edit, R.string.profile_action_edit, onEdit),
+                    Triple(Icons.Filled.MoreHoriz, R.string.profile_action_more) { menuOpen = true }
                 )
             )
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text(S.get(R.string.profile_menu_qr)) },
-                    leadingIcon = { Icon(Icons.Filled.QrCode, null) },
-                    onClick = { menuOpen = false; onShowQr() }
+                @Composable
+                fun item(icon: ImageVector, textRes: Int, action: () -> Unit) = DropdownMenuItem(
+                    text = { Text(S.get(textRes)) },
+                    leadingIcon = { Icon(icon, null) },
+                    onClick = { menuOpen = false; action() }
                 )
-                DropdownMenuItem(
-                    text = { Text(S.get(R.string.profile_menu_preview)) },
-                    leadingIcon = { Icon(Icons.Filled.Visibility, null) },
-                    onClick = { menuOpen = false; onPreview() }
-                )
-                DropdownMenuItem(
-                    text = { Text(S.get(R.string.profile_menu_theme)) },
-                    leadingIcon = { Icon(Icons.Filled.Palette, null) },
-                    onClick = { menuOpen = false; onTheme() }
-                )
+                item(Icons.Filled.QrCode, R.string.profile_menu_qr, onShowQr)
+                item(Icons.Filled.ContactPage, R.string.profile_my_info_title, onMyInfo)
+                item(Icons.Filled.Visibility, R.string.profile_menu_preview, onPreview)
+                item(Icons.Filled.Palette, R.string.profile_menu_theme, onTheme)
+                item(Icons.Filled.Panorama, R.string.cover_title, onCover)
+                item(Icons.Filled.AddCircleOutline, R.string.story_new, onNewStory)
+                onManageStories?.let { item(Icons.Filled.AutoStories, R.string.profile_menu_manage_stories, it) }
             }
         }
 
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1
         )
 
-        ActionPill(actions = listOf(Icons.Filled.Settings to onSettings))
+        ActionPill(actions = listOf(Triple(Icons.Filled.Settings, R.string.profile_action_settings, onSettings)))
     }
 }
 
 @Composable
 private fun ActionPill(
-    actions: List<Pair<ImageVector, () -> Unit>>
+    actions: List<Triple<ImageVector, Int, () -> Unit>>
 ) {
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(22.dp))
-            .background(Color.White.copy(alpha = 0.22f))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        actions.forEach { (icon, onClick) ->
+        actions.forEach { (icon, label, onClick) ->
             IconButton(
                 onClick = onClick,
                 modifier = Modifier.size(40.dp)
             ) {
                 Icon(
                     imageVector = icon,
-                    contentDescription = null,
-                    tint = Color.White,
+                    contentDescription = S.get(label),
+                    tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(20.dp)
                 )
             }

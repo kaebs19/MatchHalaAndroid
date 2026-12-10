@@ -133,15 +133,11 @@ fun MainScreen(
                     onOpenMyProfile = { selected = MainTab.PROFILE }
                 )
                 MainTab.PROFILE -> ProfileScreen(
-                    onLoggedOut = onLoggedOut,
                     onEditProfile = onEditProfile,
                     onOpenSettings = onOpenSettings,
-                    onOpenVerification = onOpenVerification,
-                    onOpenPremium = onOpenPremium,
                     onOpenFriends = onOpenFriends,
                     onOpenVisitors = onOpenVisitors,
                     onOpenMyInfo = onOpenMyInfo,
-                    onOpenChats = { selected = MainTab.CHATS },
                     onOpenGuidelines = onOpenTerms,
                     onPreviewProfile = onOpenUserProfile
                 )

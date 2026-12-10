@@ -38,12 +38,22 @@ class ProfileViewModel(
     private val userRepo: UserRepository,
     private val profileRepo: ProfileRepository,
     private val authRepo: AuthRepository,
-    private val friendsRepo: com.chathala.hala.feature.friends.data.FriendsRepository
+    private val friendsRepo: com.chathala.hala.feature.friends.data.FriendsRepository,
+    private val visitorsRepo: com.chathala.hala.feature.visitors.data.VisitorsRepository,
+    private val extras: com.chathala.hala.feature.profile.cover.ProfileExtrasRepository
 ) : ViewModel() {
 
     /** عدّادات بطاقة النشاط (أصدقاء/محادثات/إعجابات/زوّار) — تُجلب صامتة. */
     private val _stats = MutableStateFlow(com.chathala.hala.feature.profile.data.ProfileStats())
     val stats: StateFlow<com.chathala.hala.feature.profile.data.ProfileStats> = _stats.asStateFlow()
+
+    /** غلافي كما يراه الآخرون. */
+    val cover = extras.cover
+
+    private val _people = MutableStateFlow<Map<MyProfileTab, PeopleState>>(emptyMap())
+
+    /** محتوى تبويبات الأصدقاء/الإعجابات/الزوار — يُجلب عند فتح التبويب أول مرة. */
+    val people: StateFlow<Map<MyProfileTab, PeopleState>> = _people.asStateFlow()
 
     val user: StateFlow<User?> = userRepo.currentUser.stateIn(
         scope = viewModelScope,
@@ -63,6 +73,7 @@ class ProfileViewModel(
     init {
         refresh()
         loadStats()
+        viewModelScope.launch { extras.refreshCover() }
         // شرائح الاهتمامات تعرض مفاتيح خاماً حتى يُملأ الفهرس — نجلبه صامتاً عند فتح الشاشة
         viewModelScope.launch { profileRepo.fetchInterests() }
     }
@@ -93,8 +104,47 @@ class ProfileViewModel(
                 if (friends is NetworkResult.Success<*>) {
                     val d = friends.data as com.chathala.hala.feature.friends.data.FriendsListData
                     next = next.copy(friends = d.totalCount, pendingRequests = d.pendingCount)
+                    _people.update { it + (MyProfileTab.FRIENDS to d.toPeople()) }
                 }
                 next
+            }
+        }
+    }
+
+    private fun com.chathala.hala.feature.friends.data.FriendsListData.toPeople() = PeopleState.Loaded(
+        friends.map { GridPerson(it.user.id, it.user.name.orEmpty(), it.user.profileImage, null, it.user.isOnline == true) }
+    )
+
+    /**
+     * [premium] من المستخدم المحفوظ: المجاني لا يُستدعى له مسار الإعجابات أصلاً (403).
+     * الفشل لا يمحو قائمة معروضة.
+     */
+    fun loadPeople(tab: MyProfileTab, premium: Boolean) {
+        viewModelScope.launch {
+            val state: PeopleState = when (tab) {
+                MyProfileTab.FRIENDS -> when (val r = friendsRepo.list()) {
+                    is NetworkResult.Success -> r.data.toPeople()
+                    is NetworkResult.Error -> PeopleState.Failed(ErrorMessages.friendly(r))
+                }
+                MyProfileTab.LIKES -> if (!premium) PeopleState.Locked else when (val r = extras.likesMe()) {
+                    is NetworkResult.Success -> PeopleState.Loaded(
+                        r.data.map { GridPerson(it.id, it.name.orEmpty(), it.profileImage, it.age, it.isOnline == true) }
+                    )
+                    is NetworkResult.Error -> PeopleState.Failed(ErrorMessages.friendly(r))
+                }
+                MyProfileTab.VISITORS -> when (val r = visitorsRepo.fetchVisitors()) {
+                    is NetworkResult.Success -> if (r.data.isPremiumRequired) PeopleState.Locked else PeopleState.Loaded(
+                        r.data.views.mapNotNull { v ->
+                            val who = v.viewer ?: return@mapNotNull null
+                            GridPerson(who.id ?: return@mapNotNull null, who.name.orEmpty(), who.profileImage, null, false)
+                        }.distinctBy { it.id }
+                    )
+                    is NetworkResult.Error -> PeopleState.Failed(ErrorMessages.friendly(r))
+                }
+                else -> return@launch
+            }
+            _people.update { current ->
+                if (state is PeopleState.Failed && current[tab] is PeopleState.Loaded) current else current + (tab to state)
             }
         }
     }
@@ -104,6 +154,7 @@ class ProfileViewModel(
         if (_refreshing.value) return
         _refreshing.value = true
         loadStats()
+        viewModelScope.launch { extras.refreshCover() }
         viewModelScope.launch {
             when (val r = userRepo.refresh()) {
                 is NetworkResult.Success -> _message.tryEmit(S.get(R.string.conv_updated))
@@ -164,7 +215,9 @@ class ProfileViewModel(
                     userRepo = app.userRepository,
                     profileRepo = app.profileRepository,
                     authRepo = app.authRepository,
-                    friendsRepo = app.friendsRepository
+                    friendsRepo = app.friendsRepository,
+                    visitorsRepo = app.visitorsRepository,
+                    extras = app.profileExtras
                 ) as T
             }
         }

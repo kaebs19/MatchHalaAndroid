@@ -1,12 +1,7 @@
 package com.chathala.hala.feature.userprofile.ui
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,40 +9,24 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.Cake
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.Female
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.FormatQuote
-import androidx.compose.material.icons.filled.HourglassTop
-import androidx.compose.material.icons.filled.HowToReg
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Male
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material.icons.filled.WorkspacePremium
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -61,36 +40,35 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.chathala.hala.R
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.semantics.Role
+import com.chathala.hala.feature.profile.ui.PhotoGrid
+import com.chathala.hala.feature.userprofile.data.ProfilePrompt
+import com.chathala.hala.ui.components.HalaAsyncImage
 import com.chathala.hala.core.data.Countries
 import com.chathala.hala.core.i18n.S
-import com.chathala.hala.core.util.HapticHelper
 import com.chathala.hala.core.util.ProfileFormatter
-import com.chathala.hala.core.util.Zodiac
-import com.chathala.hala.feature.friends.data.FriendStatus
 import com.chathala.hala.feature.profile.ui.components.ReadOnlyInterestsChips
 import com.chathala.hala.feature.userprofile.data.UserProfile
 
 // ألوان دلالية ثابتة (مطابقة لألوان iOS النظامية) — لا تتبع الثيم عمداً.
 private val Green = Color(0xFF34C759)
-private val Pink = Color(0xFFFF2D55)
-private val Blue = Color(0xFF2E9BFF)
-private val Cyan = Color(0xFF32ADE6)
-private val Red = Color(0xFFFF3B30)
 private val Orange = Color(0xFFFF9500)
-private val Purple = Color(0xFFAF52DE)
-private val Gold = Color(0xFFFFC107)
 
 // ══════════════════════════════════════════════════
 // الشريط العلوي: رجوع + قائمة ⋯ (إبلاغ/حظر) — دوائر زجاجية فوق الصورة
@@ -100,6 +78,10 @@ private val Gold = Color(0xFFFFC107)
 internal fun UserTopBar(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    /** بعد تجاوز الرأس عند التمرير: خلفية وصورة صغيرة والاسم. */
+    compact: UserProfile? = null,
+    /** زرّ الرسالة في الرأس المضغوط. */
+    onMessage: (() -> Unit)? = null,
     showMenu: Boolean = false,
     reported: Boolean = false,
     blocked: Boolean = false,
@@ -111,14 +93,36 @@ internal fun UserTopBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .then(if (compact != null) Modifier.background(MaterialTheme.colorScheme.background) else Modifier)
+            .padding(horizontal = 12.dp, vertical = if (compact != null) 8.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, S.get(R.string.action_back), onBack)
+        GlassIconButton(Icons.Filled.Close, S.get(R.string.action_back), onBack)
+        if (compact == null) Spacer(Modifier.weight(1f)) else {
+            HalaAsyncImage(
+                model = compact.galleryUrls.firstOrNull(),
+                contentDescription = null,
+                fallbackName = compact.displayName,
+                modifier = Modifier.size(32.dp).clip(CircleShape).then(if (compact.isHidden == true) Modifier.blur(8.dp) else Modifier)
+            )
+            Text(
+                compact.displayName,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f)
+            )
+            if (onMessage != null) Box(
+                Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable(onClick = onMessage),
+                contentAlignment = Alignment.Center
+            ) { Icon(Icons.AutoMirrored.Filled.Chat, S.get(R.string.action_message), tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(19.dp)) }
+        }
         if (showMenu) {
             Box {
-                GlassIconButton(Icons.Filled.MoreVert, null) { menuOpen = true }
+                GlassIconButton(Icons.Filled.MoreVert, S.get(R.string.profile_action_more)) { menuOpen = true }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
                         text = {
@@ -151,8 +155,7 @@ internal fun UserTopBar(
 private fun GlassIconButton(icon: ImageVector, contentDescription: String?, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(44.dp)
-            .shadow(6.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.3f))
+            .size(40.dp)
             .clip(CircleShape)
             .background(Color.Black.copy(alpha = 0.35f))
             .clickable(onClick = onClick),
@@ -163,77 +166,12 @@ private fun GlassIconButton(icon: ImageVector, contentDescription: String?, onCl
 }
 
 // ══════════════════════════════════════════════════
-// رقائق الهيرو فوق الصورة: حضور • جنس • توثيق • دولة • برج • ميلاد • بريميوم
-// ══════════════════════════════════════════════════
-
-@Composable
-internal fun HeroPillsRow(user: UserProfile) {
-    val (statusText, active) = connectionStatus(user.isOnline, user.lastLogin)
-    // الرقائق الوصفية بلون محايد (أبيض فوق الصورة) — الملوّن فقط ما له دلالة: الحضور والتوثيق
-    val neutral = Color.White
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(7.dp)
-    ) {
-        if (user.isSuspendedAccount != true) {
-            val presence = if (active) Green else Color(0xFFB0B0B8)
-            HeroPill(text = statusText, tint = presence, dot = presence)
-        }
-        if (user.verification?.isVerified == true) {
-            HeroPill(icon = Icons.Filled.Verified, text = S.get(R.string.verify_verified), tint = Blue)
-        }
-        when (user.gender) {
-            "female" -> HeroPill(icon = Icons.Filled.Female, text = S.get(R.string.gender_female_short), tint = neutral)
-            "male" -> HeroPill(icon = Icons.Filled.Male, text = S.get(R.string.gender_male_short), tint = neutral)
-        }
-        Countries.byCode(user.country)?.let {
-            HeroPill(emoji = it.flag, text = it.name, tint = neutral)
-        }
-        Zodiac.fromBirthDate(user.birthDate)?.let { z ->
-            HeroPill(emoji = z.emoji, text = z.name, tint = neutral)
-        }
-        Zodiac.birthdayLabel(user.birthDate)?.let { bd ->
-            HeroPill(emoji = "🎈", text = bd, tint = neutral)
-        }
-        if (user.isPremium == true) {
-            HeroPill(icon = Icons.Filled.WorkspacePremium, text = S.get(R.string.profile_premium_user), tint = Gold)
-        }
-    }
-}
-
-@Composable
-private fun HeroPill(
-    text: String,
-    tint: Color,
-    icon: ImageVector? = null,
-    emoji: String? = null,
-    dot: Color? = null
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-        modifier = Modifier
-            .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.38f))
-            .border(0.5.dp, tint.copy(alpha = 0.25f), CircleShape)
-            .padding(horizontal = 10.dp, vertical = 5.dp)
-    ) {
-        if (dot != null) Box(Modifier.size(7.dp).clip(CircleShape).background(dot))
-        if (icon != null) Icon(icon, null, tint = tint, modifier = Modifier.size(13.dp))
-        if (emoji != null) Text(emoji, fontSize = 12.sp)
-        Text(text, color = tint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-    }
-}
-
-// ══════════════════════════════════════════════════
 // بطاقة التعريف: النبذة + الاهتمامات + شرائح معلومات (عضو منذ/المسافة)
 // ══════════════════════════════════════════════════
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun IntroCard(user: UserProfile) {
+internal fun IntroCard(user: UserProfile, shared: Set<String> = emptySet()) {
     val bio = user.bio?.takeIf { it.isNotBlank() }
     val hasInterests = user.interests.isNotEmpty()
 
@@ -280,7 +218,7 @@ internal fun IntroCard(user: UserProfile) {
                 SoftDivider()
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionHeader(Icons.Filled.AutoAwesome, S.get(R.string.profile_interests), trailing = user.interests.size.toString())
-                    ReadOnlyInterestsChips(interestKeys = user.interests)
+                    ReadOnlyInterestsChips(interestKeys = user.interests, shared = shared)
                 }
             }
         }
@@ -301,19 +239,27 @@ private fun SoftDivider() {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun InfoChipsRow(user: UserProfile) {
-    val age = ProfileFormatter.computeAge(user.birthDate)
     val country = Countries.byCode(user.country)
     val memberSince = ProfileFormatter.formatJoinDate(user.joinDate)
     val distance = user.distance
-    // الحضور يظهر في رقيقة الهيرو — لا نكرّره هنا
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (age != null) InfoChip(Icons.Filled.Cake, S.get(R.string.profile_age_years_value, age), tint = null)
         if (country != null) InfoChip(Icons.Filled.Place, country.name, tint = null)
         if (memberSince != null) {
             InfoChip(Icons.Filled.Schedule, "${S.get(R.string.label_member_since)} $memberSince", tint = null)
         }
         if (distance != null) {
-            InfoChip(Icons.Filled.LocationOn, S.get(R.string.distance_km_bullet, distance.toInt()), tint = Green)
+            InfoChip(Icons.Filled.LocationOn, S.get(R.string.distance_km, distance.toInt().coerceAtLeast(1)), tint = Green)
+        }
+        when (user.replySpeed) {
+            "minutes" -> R.string.reply_speed_minutes
+            "hour" -> R.string.reply_speed_hour
+            "hours" -> R.string.reply_speed_hours
+            "day" -> R.string.reply_speed_day
+            else -> null
+        }?.let { InfoChip(Icons.Filled.Bolt, S.get(it), tint = Orange) }
+        // «متصل الآن» في الرقاقة العليا
+        if (user.isOnline != true) ProfileFormatter.lastActiveLabel(user.lastLogin)?.let {
+            InfoChip(Icons.Filled.AccessTime, S.get(R.string.profile_last_seen, it), tint = null)
         }
     }
 }
@@ -337,30 +283,55 @@ private fun InfoChip(icon: ImageVector, text: String, tint: Color?) {
 // الصور
 // ══════════════════════════════════════════════════
 
+private enum class ContentTab(val titleRes: Int, val icon: ImageVector) {
+    PHOTOS(R.string.profile_photos, Icons.Filled.PhotoLibrary),
+    PROMPTS(R.string.prompts_tab, Icons.AutoMirrored.Filled.Chat)
+}
+
+/** تبويبا «الصور» و«التعارف» أسفل الملف — بلا شريط إن بقي أحدهما وحده. */
 @Composable
-internal fun PhotosSection(user: UserProfile, onOpenPhoto: (Int) -> Unit) {
-    val urls = user.galleryUrls.drop(1) // الأولى هي صورة الهيرو
-    if (urls.isEmpty()) return
-    ProfileCard {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SectionHeader(Icons.Filled.PhotoLibrary, S.get(R.string.profile_photos), trailing = urls.size.toString())
-            urls.chunked(2).forEachIndexed { rowIndex, row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    row.forEachIndexed { colIndex, url ->
-                        AsyncImage(
-                            model = url,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .weight(1f)
-                                .aspectRatio(1f)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
-                                .clickable { onOpenPhoto(rowIndex * 2 + colIndex + 1) }
-                        )
-                    }
-                    if (row.size == 1) Spacer(Modifier.weight(1f))
+internal fun ProfileContentTabs(
+    /** بلا الصورة الرئيسية. */
+    photos: List<String>,
+    prompts: List<ProfilePrompt>,
+    onOpenPhoto: (Int) -> Unit,
+    onReply: ((ProfilePrompt) -> Unit)?
+) {
+    val tabs = buildList {
+        if (photos.isNotEmpty()) add(ContentTab.PHOTOS)
+        if (prompts.isNotEmpty()) add(ContentTab.PROMPTS)
+    }
+    if (tabs.isEmpty()) return
+    var selected by rememberSaveable { mutableStateOf(tabs.first()) }
+    val current = selected.takeIf { it in tabs } ?: tabs.first()
+    Column {
+        if (tabs.size > 1) Row(Modifier.fillMaxWidth()) {
+            tabs.forEach { tab ->
+                val on = tab == current
+                Column(
+                    Modifier.weight(1f).selectable(selected = on, role = Role.Tab, onClick = { selected = tab }),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(
+                        tab.icon, S.get(tab.titleRes),
+                        tint = if (on) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                        modifier = Modifier.padding(vertical = 11.dp).size(22.dp)
+                    )
+                    Box(Modifier.fillMaxWidth().height(2.dp).background(if (on) MaterialTheme.colorScheme.onBackground else Color.Transparent))
                 }
+            }
+        }
+        when (current) {
+            ContentTab.PHOTOS -> PhotoGrid(photos.withIndex().toList()) { (i, url) ->
+                AsyncImage(
+                    model = url,
+                    contentDescription = S.get(R.string.profile_photos),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().clickable { onOpenPhoto(i + 1) }
+                )
+            }
+            ContentTab.PROMPTS -> Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                prompts.forEach { p -> PromptCard(p, onReply?.let { reply -> { reply(p) } }) }
             }
         }
     }
@@ -398,107 +369,5 @@ private fun SectionHeader(icon: ImageVector, title: String, trailing: String? = 
         if (trailing != null) {
             Text(trailing, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-    }
-}
-
-// ══════════════════════════════════════════════════
-// شريط الإجراءات السفلي (نمط Snap): دائرة 50 بخلفية خفيفة وأيقونة ملوّنة
-// ══════════════════════════════════════════════════
-
-@Composable
-internal fun UserActionBar(
-    onSkip: () -> Unit,
-    onSuperLike: () -> Unit,
-    onLike: () -> Unit,
-    onMessage: () -> Unit,
-    liked: Boolean,
-    messageEnabled: Boolean,
-    friendStatus: FriendStatus,
-    friendWorking: Boolean,
-    onFriendClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val haptic = LocalHapticFeedback.current
-    val likeScale by animateFloatAsState(
-        targetValue = if (liked) 1.15f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
-        label = "likeScale"
-    )
-    val (friendLabel, friendIcon, friendTint, friendFilled) = when (friendStatus) {
-        FriendStatus.FRIENDS -> FriendLook(S.get(R.string.label_friend), Icons.Filled.HowToReg, Green, true)
-        FriendStatus.PENDING_SENT -> FriendLook(S.get(R.string.label_request_sent), Icons.Filled.HourglassTop, Orange, false)
-        FriendStatus.PENDING_RECEIVED -> FriendLook(S.get(R.string.action_accept), Icons.Filled.PersonAdd, Green, false)
-        FriendStatus.NONE -> FriendLook(S.get(R.string.action_add), Icons.Filled.PersonAdd, Purple, false)
-    }
-    val shape = RoundedCornerShape(28.dp)
-
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .shadow(14.dp, shape, ambientColor = Color.Black.copy(alpha = 0.2f), spotColor = Color.Black.copy(alpha = 0.2f))
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.96f))
-            .border(0.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), shape)
-            .padding(horizontal = 10.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        SnapActionButton(S.get(R.string.action_message), Icons.AutoMirrored.Filled.Chat, MaterialTheme.colorScheme.primary,
-            enabled = messageEnabled, modifier = Modifier.weight(1f)) { HapticHelper.light(haptic); onMessage() }
-        SnapActionButton(friendLabel, friendIcon, friendTint, filled = friendFilled, loading = friendWorking,
-            modifier = Modifier.weight(1f)) { HapticHelper.medium(haptic); onFriendClick() }
-        SnapActionButton(S.get(R.string.action_like), if (liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-            if (liked) Pink else Green, filled = liked, scale = likeScale, modifier = Modifier.weight(1f)) { HapticHelper.medium(haptic); onLike() }
-        SnapActionButton(S.get(R.string.label_premium), Icons.Filled.Star, Cyan, modifier = Modifier.weight(1f)) { HapticHelper.medium(haptic); onSuperLike() }
-        SnapActionButton(S.get(R.string.action_skip), Icons.Filled.Close, Red, modifier = Modifier.weight(1f)) { HapticHelper.light(haptic); onSkip() }
-    }
-}
-
-private data class FriendLook(val label: String, val icon: ImageVector, val tint: Color, val filled: Boolean)
-
-@Composable
-private fun SnapActionButton(
-    label: String,
-    icon: ImageVector,
-    tint: Color,
-    modifier: Modifier = Modifier,
-    filled: Boolean = false,
-    scale: Float = 1f,
-    enabled: Boolean = true,
-    loading: Boolean = false,
-    onClick: () -> Unit
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp),
-        modifier = modifier
-            .graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (enabled) 1f else 0.45f }
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(enabled = enabled && !loading, onClick = onClick)
-            .padding(vertical = 2.dp)
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(50.dp)
-                .then(if (filled) Modifier.shadow(6.dp, CircleShape, ambientColor = tint.copy(alpha = 0.4f), spotColor = tint.copy(alpha = 0.4f)) else Modifier)
-                .clip(CircleShape)
-                .background(if (filled) tint else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f))
-                .border(0.8.dp, if (filled) tint.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f), CircleShape)
-        ) {
-            if (loading) {
-                CircularProgressIndicator(strokeWidth = 2.dp, color = if (filled) Color.White else tint, modifier = Modifier.size(18.dp))
-            } else {
-                Icon(icon, label, tint = if (filled) Color.White else tint, modifier = Modifier.size(22.dp))
-            }
-        }
-        Text(
-            text = label,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-            softWrap = false
-        )
     }
 }
