@@ -137,18 +137,24 @@ class SupportThreadStore(
 
     private suspend fun token(): String? = tokenStorage.token.first()?.takeIf { it.isNotBlank() }
 
-    /** للصفّ — مرة كل 30ث على الأكثر. */
-    suspend fun refreshSummary(force: Boolean = false) {
+    /**
+     * للصفّ — مرة كل 30ث على الأكثر. في [scope] لا في نطاق الشاشة: القائمة تعيد تشغيل تأثيرها عند
+     * انتهاء التحديث واتصال السوكت، فكان الطلب يُلغى وتمنع المهلةُ إعادته فلا يظهر الصفّ.
+     */
+    fun refreshSummary() {
         if (preview()) return
         val now = System.currentTimeMillis()
-        if (!force && now - lastSummaryAt < 30_000L) return
-        val token = token() ?: return
+        if (now - lastSummaryAt < 30_000L) return
         lastSummaryAt = now
-        val res = safeApiCall { api.summary("Bearer $token").data }
-        val data = (res as? NetworkResult.Success)?.data
-        if (data == null) { lastSummaryAt = 0L; return }
-        if (token() != token) return   // تبدّل الحساب أثناء الطلب
-        _state.update { it.copy(summary = data.thread?.takeIf { t -> t.lastMessage != null }) }
+        scope.launch {
+            val token = token()
+            if (token == null) { lastSummaryAt = 0L; return@launch }
+            val res = safeApiCall { api.summary("Bearer $token").data }
+            if (token() != token) return@launch   // تبدّل الحساب أثناء الطلب
+            val data = (res as? NetworkResult.Success)?.data
+            if (data == null) { lastSummaryAt = 0L; return@launch }
+            _state.update { it.copy(summary = data.thread?.takeIf { t -> t.lastMessage != null }) }
+        }
     }
 
     suspend fun load() {
