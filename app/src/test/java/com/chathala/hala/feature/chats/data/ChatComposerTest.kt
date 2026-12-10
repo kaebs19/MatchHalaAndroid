@@ -4,7 +4,6 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.chathala.hala.core.network.NetworkResult
 import com.chathala.hala.core.storage.TokenStorage
 import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.*
 import org.junit.After
 import org.junit.Assert.*
@@ -19,7 +18,7 @@ class ChatComposerTest {
     private fun dataStore(name: String) = PreferenceDataStoreFactory.create(scope = scope) { directory.resolve("$name.preferences_pb") }
     private val tokens = TokenStorage(dataStore("session"))
     private val preferences = dataStore("composer")
-    private val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
+    private val moshi = Moshi.Builder().build()
     private val storage = ChatComposerStorage(preferences, moshi, tokens, scope)
     private var released = 0
     private val attachments = object : OutgoingAttachments {

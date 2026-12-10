@@ -3,6 +3,7 @@ package com.chathala.hala.feature.chats.data
 import com.chathala.hala.core.i18n.S
 import com.chathala.hala.R
 
+@com.squareup.moshi.JsonClass(generateAdapter = true)
 data class PromoKeyword(
     val pattern: String,
     val category: String,

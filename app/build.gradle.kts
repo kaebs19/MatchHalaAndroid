@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
     alias(libs.plugins.google.services)
 }
 
@@ -69,8 +70,7 @@ android {
             buildConfigField("boolean", "MEDIATION_TESTING", "false")
             buildConfigField("String[]", "AD_TEST_DEVICE_IDS", "new String[]{}")
             // R8: تصغير الكود + إزالة الموارد غير المستخدمة. قواعد الحفظ في
-            // proguard-rules.pro — انتبه أن Moshi هنا يعمل بالانعكاس، فأي نموذج
-            // شبكة جديد خارج حزم data/network يحتاج قاعدة حفظ صريحة.
+            // proguard-rules.pro. محوّلات Moshi مولَّدة وقت البناء وتشحن قواعدها بنفسها.
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -121,7 +121,9 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging)
     implementation(libs.moshi)
-    implementation(libs.moshi.kotlin)
+    // محوّلات JSON تُولَّد وقت البناء (لا انعكاس): أسرع إقلاعاً، ولا تدخل kotlin-reflect الحزمة.
+    // كل نموذج شبكة أو تخزين يلزمه @JsonClass(generateAdapter = true) — يحرسه JsonAdaptersTest.
+    ksp(libs.moshi.kotlin.codegen)
 
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.datastore.preferences)

@@ -1,6 +1,10 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
+<resources>
     <style name="Theme.Hala" parent="android:Theme.Material.NoActionBar">
-        <item name="android:statusBarColor">@color/hala_bg_dark</item>
+        <!-- أندرويد 15+ يجعل الأشرطة شفافة بنفسه ويهجر هاتين الخاصيتين (values-v35) -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
         <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
     </style>
 </resources>

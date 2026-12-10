@@ -6,7 +6,6 @@ import kotlinx.coroutines.runBlocking
 import com.chathala.hala.core.storage.TokenStorage
 import com.chathala.hala.feature.auth.data.ErrorBody
 import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -26,7 +25,6 @@ object ApiClient {
         Moshi.Builder()
             // يقبل sender ككائن أو نصّ (id) — يمنع خطأ BEGIN_OBJECT/STRING
             .add(com.chathala.hala.feature.chats.data.MessageSenderAdapterFactory)
-            .add(KotlinJsonAdapterFactory())
             .build()
     }
 

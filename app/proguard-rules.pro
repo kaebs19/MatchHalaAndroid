@@ -8,32 +8,14 @@
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
 
-# ── Moshi ───────────────────────────────────────────────────
-# حرِج: ApiClient يضيف KotlinJsonAdapterFactory، أي أن نماذج الشبكة تُقرأ
-# بالانعكاس من أسماء الحقول ومن kotlin.Metadata. لو غيّر R8 الأسماء أو حذف
-# البيانات الوصفية، تفشل كل استجابة JSON صامتةً وقت التشغيل لا وقت البناء.
--keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod
--keepattributes RuntimeVisibleAnnotations, RuntimeVisibleParameterAnnotations
--keep class kotlin.Metadata { *; }
--keep @com.squareup.moshi.JsonClass class * { *; }
--keepclassmembers class * {
-    @com.squareup.moshi.Json <fields>;
-}
--keep class com.squareup.moshi.** { *; }
--keep class kotlin.reflect.jvm.internal.** { *; }
-
-# نماذج البيانات في التطبيق — تُبنى كلها بالانعكاس عبر Moshi.
--keep class com.chathala.hala.**.data.** { *; }
--keep class com.chathala.hala.core.network.** { *; }
-
-# محوّل مخصّص يُشار إليه بالاسم في ApiClient
--keep class com.chathala.hala.feature.chats.data.MessageSenderAdapterFactory { *; }
+# ── Moshi وRetrofit ─────────────────────────────────────────
+# لا قواعد هنا عمداً: المحوّلات تُولَّد بـ KSP وتشحن قاعدة لكل نموذج، وRetrofit
+# يشحن قواعده. لا تُعِد `-keep ...data.** { *; }` ولا kotlin.reflect — كانت تُبقي
+# آلاف الأصناف وتوصي Play بإزالتها. النموذج الناقص يكشفه JsonAdaptersTest.
 
 # ── Socket.IO / Engine.IO ───────────────────────────────────
-# لا تشحن قواعد consumer، وتستخدم الانعكاس داخلياً في معالجة الأحداث.
--keep class io.socket.** { *; }
+# لا انعكاس في المكتبة على أندرويد — لا حاجة لحفظها (جُرّب الاتصال في نسخة release).
 -dontwarn io.socket.**
--keep class okio.** { *; }
 -dontwarn okio.**
 
 # ── تحذيرات مكتبات لا نستخدمها فعلياً ──────────────────────

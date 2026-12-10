@@ -1,13 +1,18 @@
 package com.chathala.hala.feature.chats.data
 
 import com.chathala.hala.core.network.NetworkResult
+import com.squareup.moshi.JsonClass
 
+@JsonClass(generateAdapter = true)
 data class ChatDraft(val text: String = "", val reply: MessageReply? = null) {
     val isEmpty: Boolean get() = text.isEmpty() && reply == null
 }
 
+/** محفوظ على الجهاز باسمه — الوسم يبقي أسماء الحقول بعد R8. */
+@JsonClass(generateAdapter = false)
 enum class OutgoingStatus { PREPARING, SENDING, FAILED, REJECTED, SENT }
 
+@JsonClass(generateAdapter = true)
 data class OutgoingMessage(
     val localId: String,
     val message: Message,

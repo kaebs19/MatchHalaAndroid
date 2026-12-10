@@ -3,7 +3,6 @@ package com.chathala.hala.feature.chats.data
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.chathala.hala.core.storage.TokenStorage
 import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.*
 import org.junit.After
 import org.junit.Assert.*
@@ -17,7 +16,7 @@ class ChatsCacheStorageTest {
         directory.resolve("$name.preferences_pb")
     }
     private val tokens = TokenStorage(store("session"))
-    private val cache = ChatsCacheStorage(store("chats"), Moshi.Builder().add(KotlinJsonAdapterFactory()).build(), tokens)
+    private val cache = ChatsCacheStorage(store("chats"), Moshi.Builder().build(), tokens)
 
     @After fun close() = runBlocking {
         scope.coroutineContext[Job]!!.cancelAndJoin()
