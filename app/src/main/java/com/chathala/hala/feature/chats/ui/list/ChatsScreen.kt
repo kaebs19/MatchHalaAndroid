@@ -161,7 +161,7 @@ fun ChatsScreen(
                 if (supportSlot == null) state.visible
                 else state.visible.toMutableList<Any>().apply { add(supportSlot, SUPPORT_ROW) }
 
-            // LazyColumn تثبّت أول عنصر ظاهر بمفتاحه، فما يُدرج فوقه (فريق هلا، أو محادثة صعدت برسالة
+            // LazyColumn تثبّت أول عنصر ظاهر بمفتاحه، فما يُدرج فوقه (مركز البلاغات، أو محادثة صعدت برسالة
             // جديدة) يبقى خارج الشاشة. من كان عند الأعلى يبقى عنده؛ ومن مرّر لا يتحرّك.
             val listState = rememberLazyListState()
             val topKey = rows.firstOrNull()?.let { if (it is Conversation) it.id else SUPPORT_ROW }

@@ -113,7 +113,7 @@ fun List<SupportMessage>.upsert(msg: SupportMessage): List<SupportMessage> =
     if (any { it.id == msg.id }) map { if (it.id == msg.id) msg else it } else this + msg
 
 /**
- * محادثة «فريق هلا» — واحدة لكل مستخدم: نتائج بلاغاته، وتنبيهات حسابه، وردود الإشراف.
+ * محادثة «مركز البلاغات» — واحدة لكل مستخدم: نتائج بلاغاته، وتنبيهات حسابه، وردود الإشراف.
  * ليست Conversation: لا حظر ولا حدود طلبات. التحديث الحيّ من سوكت `support:message`.
  */
 class SupportThreadStore(

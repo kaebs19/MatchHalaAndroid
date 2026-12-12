@@ -91,21 +91,28 @@ private val Green = Color(0xFF43A047)
 private val Amber = Color(0xFFFFB300)
 private val Blue = Color(0xFF1E88E5)
 
-/** شعار هلا في دائرة — صورة الفريق في الصفّ والترويسة والشريط الداخلي. */
+private val SupportLogoBackground = Color(red = 0.12f, green = 0.13f, blue = 0.16f)
+
+/**
+ * شعار التطبيق الداكن في دائرة — صورة «مركز البلاغات» في الصفّ والترويسة والشريط الداخلي.
+ * كاملاً (Fit) بحشوة 10% على لون خلفيته نفسه: القصّ كان يقطع كلمة «هلا».
+ */
 @Composable
 fun SupportTeamAvatar(size: Dp, modifier: Modifier = Modifier) {
     Image(
-        painter = painterResource(R.drawable.hala_logo_official),
+        painter = painterResource(R.drawable.support_logo),
         contentDescription = null,
-        contentScale = ContentScale.Crop,
+        contentScale = ContentScale.Fit,
         modifier = modifier
             .size(size)
             .clip(CircleShape)
+            .background(SupportLogoBackground)
             .border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), CircleShape)
+            .padding(size * 0.1f)
     )
 }
 
-/** الصفّ المثبّت أعلى قائمة المحادثات. نصّه قد يذكر اسم المبلَّغ عنه ← يُخفى مع بقية القائمة. */
+/** صفّ «مركز البلاغات» في قائمة المحادثات (موضعه: supportInsertIndex). نصّه قد يذكر اسم المبلَّغ عنه ← يُخفى مع بقية القائمة. */
 @Composable
 fun SupportThreadRow(summary: SupportSummary, showMessageText: Boolean, onClick: () -> Unit) {
     val last = summary.lastMessage ?: return

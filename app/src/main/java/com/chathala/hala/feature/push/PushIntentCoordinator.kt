@@ -35,7 +35,7 @@ object PushIntentCoordinator {
     fun consumeUser() { _pendingUserId.value = null }
     const val EXTRA_OPEN_USER = "hala_open_user"
 
-    /** فتح محادثة «فريق هلا» — من إشعار `support_message` أو الشريط الداخلي. */
+    /** فتح محادثة «مركز البلاغات» — من إشعار `support_message` أو الشريط الداخلي. */
     private val _pendingSupport = MutableStateFlow(false)
     val pendingSupport: StateFlow<Boolean> = _pendingSupport.asStateFlow()
     fun requestSupport() { _pendingSupport.value = true }

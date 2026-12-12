@@ -13,7 +13,7 @@ data class InAppMessageAlert(
     val senderImage: String?,
     val type: String?,
     val content: String?,
-    /** من «فريق هلا» — يفتح محادثة الدعم لا محادثة عادية. */
+    /** من «مركز البلاغات» — يفتح محادثة الدعم لا محادثة عادية. */
     val isSupport: Boolean = false
 )
 
@@ -92,7 +92,7 @@ object InAppAlerts {
         )
     }
 
-    /** رسالة من «فريق هلا» — من [com.chathala.hala.feature.support.SupportThreadStore]. */
+    /** رسالة من «مركز البلاغات» — من [com.chathala.hala.feature.support.SupportThreadStore]. */
     fun onSupportMessage(id: String, text: String) {
         _current.value = InAppMessageAlert(
             id = id, conversationId = "", senderName = null, senderImage = null,

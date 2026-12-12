@@ -1612,8 +1612,8 @@
     <string name="last_seen_hours">Last seen %1$dh ago</string>
     <string name="last_seen_yesterday">Last seen yesterday</string>
     <string name="last_seen_date">Last seen %1$s</string>
-    <!-- محادثة فريق هلا -->
-    <string name="support_team_name">Hala Team</string>
+    <!-- محادثة مركز البلاغات (فريق الإشراف) -->
+    <string name="support_team_name">Reports Center</string>
     <string name="support_team_subtitle">Automatic updates · you can message a moderator</string>
     <string name="support_intro">You get automatic messages here for each report you send and each decision on your account.\nTo add details to a report or ask something, write below and a moderator will read it and reply here.\nFor privacy, we never share the action taken on an account you reported, or who reported you.</string>
     <string name="support_input_hint">Message a moderator…</string>
@@ -1640,7 +1640,7 @@
     <string name="report_already_sent">You already reported this user — it\'s under review</string>
     <string name="report_cooldown">You reported this user recently — try again in 24 hours</string>
     <string name="after_report_title">Report sent</string>
-    <string name="after_report_body">Moderators will reply in “Hala Team”</string>
+    <string name="after_report_body">Moderators will reply in «Reports Center»</string>
     <string name="after_report_block">Block user</string>
     <string name="after_report_block_desc">They won\'t see or message you</string>
     <string name="after_report_delete">Delete conversation</string>

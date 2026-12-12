@@ -1690,8 +1690,8 @@
     <string name="last_seen_hours">آخر ظهور قبل %1$d س</string>
     <string name="last_seen_yesterday">آخر ظهور أمس</string>
     <string name="last_seen_date">آخر ظهور %1$s</string>
-    <!-- محادثة فريق هلا -->
-    <string name="support_team_name">فريق هلا</string>
+    <!-- محادثة مركز البلاغات (فريق الإشراف) -->
+    <string name="support_team_name">مركز البلاغات</string>
     <string name="support_team_subtitle">رسائل تلقائية · ويمكنك مراسلة المشرف</string>
     <string name="support_intro">تصلك هنا رسائل تلقائية عند كل بلاغ ترسله وعند كل قرار على حسابك.\nإن أردت إضافة تفاصيل لبلاغك أو الاستفسار، فاكتب في الأسفل ويقرؤه مشرف ويردّ عليك هنا.\nلحماية الخصوصية لا نذكر الإجراء المتخذ بحق حساب أبلغت عنه، ولا من أبلغ عنك.</string>
     <string name="support_input_hint">اكتب للمشرف…</string>
@@ -1718,7 +1718,7 @@
     <string name="report_already_sent">أبلغت عن هذا المستخدم — بلاغك قيد المراجعة</string>
     <string name="report_cooldown">أبلغت عن هذا المستخدم مؤخراً — حاول بعد 24 ساعة</string>
     <string name="after_report_title">تم إرسال بلاغك</string>
-    <string name="after_report_body">يراجعه الإشراف ويصلك الردّ في «فريق هلا»</string>
+    <string name="after_report_body">يراجعه الإشراف ويصلك الردّ في «مركز البلاغات»</string>
     <string name="after_report_block">حظر المستخدم</string>
     <string name="after_report_block_desc">لن يراك ولن يراسلك</string>
     <string name="after_report_delete">حذف المحادثة</string>
