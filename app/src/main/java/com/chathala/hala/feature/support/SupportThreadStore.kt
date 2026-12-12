@@ -41,6 +41,9 @@ data class SupportMessage(
     val createdAt: String? = null
 ) {
     val isMine: Boolean get() = from == "user"
+
+    /** كتبها مشرف بيده — لا رسالة تلقائية من النظام. */
+    val isModeratorReply: Boolean get() = from == "team" && kind == "text"
 }
 
 /** [action]: warn | restrict | suspend | ban. */

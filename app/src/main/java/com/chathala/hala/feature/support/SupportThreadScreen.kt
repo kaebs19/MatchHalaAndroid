@@ -30,10 +30,12 @@ import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.HowToReg
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoveToInbox
 import androidx.compose.material.icons.filled.RemoveCircle
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Warning
@@ -322,6 +324,23 @@ private fun SupportBubble(message: SupportMessage, onAppeal: (String) -> Unit) {
             modifier = Modifier.widthIn(max = 310.dp)
         ) {
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                // من كتبها: النظام تلقائياً أم مشرف بيده
+                if (!mine) {
+                    val moderator = message.isModeratorReply
+                    val tagColor = if (moderator) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            if (moderator) Icons.Filled.HowToReg else Icons.Filled.Settings,
+                            contentDescription = null, tint = tagColor, modifier = Modifier.size(12.dp)
+                        )
+                        Spacer(Modifier.size(4.dp))
+                        Text(
+                            S.get(if (moderator) R.string.support_tag_moderator else R.string.support_tag_auto),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = tagColor
+                        )
+                    }
+                }
                 if (style != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(style.icon, contentDescription = null, tint = style.color, modifier = Modifier.size(18.dp))
