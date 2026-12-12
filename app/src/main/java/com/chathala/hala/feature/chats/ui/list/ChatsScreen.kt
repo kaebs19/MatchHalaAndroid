@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.chathala.hala.feature.chats.data.Conversation
 import com.chathala.hala.feature.chats.data.DELETED_ACCOUNT_NAME
 import com.chathala.hala.feature.chats.data.isOtherAccountDeleted
 import com.chathala.hala.feature.chats.data.otherParticipant
@@ -149,15 +150,21 @@ fun ChatsScreen(
 
             // يُعاد مع كل تحديث للقائمة وكل اتصال — المخزن يكتفي بطلب كل 30ث
             LaunchedEffect(state.refreshing, state.socketConnected) { supportStore.refreshSummary() }
-            // محادثة «فريق هلا» مثبّتة أعلى «الكل» وحده — لا مع البحث ولا الفلاتر
+            // «مركز البلاغات» في «الكل» وحده (لا مع البحث ولا الفلاتر)، في موضع آخر رسالة فيه
             val supportSummary = support.summary?.takeIf {
                 state.filter == ChatsFilter.ALL && state.searchQuery.isBlank()
             }
+            val supportSlot = supportSummary?.let {
+                com.chathala.hala.feature.support.supportInsertIndex(state.visible, state.pinnedIds, it.lastMessage?.createdAt)
+            }
+            val rows: List<Any> =
+                if (supportSlot == null) state.visible
+                else state.visible.toMutableList<Any>().apply { add(supportSlot, SUPPORT_ROW) }
 
             // LazyColumn تثبّت أول عنصر ظاهر بمفتاحه، فما يُدرج فوقه (فريق هلا، أو محادثة صعدت برسالة
             // جديدة) يبقى خارج الشاشة. من كان عند الأعلى يبقى عنده؛ ومن مرّر لا يتحرّك.
             val listState = rememberLazyListState()
-            val topKey = if (supportSummary != null) "support-thread" else state.visible.firstOrNull()?.id
+            val topKey = rows.firstOrNull()?.let { if (it is Conversation) it.id else SUPPORT_ROW }
             LaunchedEffect(topKey) {
                 if (listState.firstVisibleItemIndex <= 1 && listState.firstVisibleItemScrollOffset == 0) {
                     listState.scrollToItem(0)
@@ -185,14 +192,20 @@ fun ChatsScreen(
                         modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(0.dp)
                     ) {
-                        if (supportSummary != null) item(key = "support-thread") {
-                            com.chathala.hala.feature.support.SupportThreadRow(supportSummary, state.showMessageText, onOpenSupport)
-                            HorizontalDivider(
-                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.06f),
-                                modifier = Modifier.padding(horizontal = 14.dp)
-                            )
-                        }
-                        itemsIndexed(state.visible, key = { _, c -> c.id }) { index, conv ->
+                        itemsIndexed(rows, key = { _, row -> if (row is Conversation) row.id else SUPPORT_ROW }) { rowIndex, row ->
+                            if (row !is Conversation) {
+                                if (supportSummary != null) {
+                                    com.chathala.hala.feature.support.SupportThreadRow(supportSummary, state.showMessageText, onOpenSupport)
+                                    HorizontalDivider(
+                                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.06f),
+                                        modifier = Modifier.padding(horizontal = 14.dp)
+                                    )
+                                }
+                                return@itemsIndexed
+                            }
+                            val conv: Conversation = row
+                            // ترتيب المحادثة بلا صفّ الدعم — للبانر كل N محادثة
+                            val index = if (supportSlot != null && rowIndex > supportSlot) rowIndex - 1 else rowIndex
                             val isPinned = conv.id in state.pinnedIds
                             SwipeableConversation(
                                 key = conv.id,
@@ -459,3 +472,5 @@ private fun EmptyChats(filter: ChatsFilter, isSearching: Boolean) {
         )
     }
 }
+
+private const val SUPPORT_ROW = "support-thread"
