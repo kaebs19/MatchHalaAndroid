@@ -28,7 +28,7 @@ android {
         //
         // تنبيه تاريخي: 2.2.3 (20) بُنيت من فرع لم يكن مدموجاً مع main، فشُحنت
         // ناقصةً UMP وترقية SDK الإعلانات واستعادة المشتريات. 2.2.4 حملتها.
-        versionCode = 29
+        versionCode = 30
         versionName = "2.8.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
