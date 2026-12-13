@@ -15,7 +15,9 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.CancellationException
@@ -56,8 +58,97 @@ class HalaSocket(
     /** هل التطبيق في الواجهة؟ — يضبطه `HalaApp.trackForeground`. */
     val appActive: StateFlow<Boolean> = _appActive.asStateFlow()
 
-    private val _incoming = MutableSharedFlow<SocketEvent>(extraBufferCapacity = 64)
+    private val _incoming = MutableSharedFlow<SocketEvent>(extraBufferCapacity = 256)
     val incoming: SharedFlow<SocketEvent> = _incoming.asSharedFlow()
+
+    // ── غرف المحادثات ─────────────────────────────────────────────
+    //
+    // الخادم يسجّل مستمع `join-conversation` بعد انتظار قاعدة البيانات (بعد `authenticated` نفسه)،
+    // فالانضمام المرسَل لحظة الاتصال كان يضيع أحياناً — والصور والصوت والملصقات والفيديو تُبثّ
+    // لغرفة المحادثة وحدها، فلا تظهر حتى الخروج والعودة. وكانت شاشة المحادثة تغادر عند إغلاقها
+    // غرفةً تحتاجها القائمة. الحلّ: كل مالك يعلن غرفه هنا، والانضمام بعد الجاهزية مع تأكيد.
+
+    /** المالك (القائمة، شاشة محادثة…) ← غرفه. */
+    private val roomOwners = HashMap<String, Set<String>>()
+    /** الغرف المرسَل انضمامها في الاتصال الحالي. */
+    private val joinedRooms = HashSet<String>()
+    private var roomsJob: Job? = null
+
+    private val _roomsReady = MutableStateFlow(false)
+    /** انضممنا لغرف الاتصال الحالي — ما يصل بعدها لحظيّ، وما قبلها يُجلب بـ HTTP. */
+    val roomsReady: StateFlow<Boolean> = _roomsReady.asStateFlow()
+
+    /** كل `users-online` يعني أن الخادم عالج انضماماً — تأكيد أن المستمع جاهز. */
+    private val joinAcks = MutableStateFlow(0)
+
+    /** يعلن [owner] غرفه كاملةً (مجموعة فارغة = لا شيء). يُرسل الفرق فقط. */
+    fun setRooms(owner: String, ids: Set<String>) {
+        synchronized(roomOwners) {
+            if (ids.isEmpty()) roomOwners.remove(owner) else roomOwners[owner] = ids
+        }
+        syncRooms()
+    }
+
+    private fun syncRooms() {
+        val (join, leave) = synchronized(roomOwners) {
+            if (!_roomsReady.value) return
+            val wanted = roomOwners.values.flatten().toSet()
+            val join = wanted - joinedRooms
+            val leave = joinedRooms - wanted
+            joinedRooms.addAll(join); joinedRooms.removeAll(leave)
+            join to leave
+        }
+        if (join.isNotEmpty() || leave.isNotEmpty()) Log.d(TAG, "rooms +${join.size} -${leave.size}")
+        join.forEach(::emitJoin)
+        leave.forEach { emitRaw("leave-conversation", it) }
+    }
+
+    private fun wantedRooms(): Set<String> = synchronized(roomOwners) { roomOwners.values.flatten().toSet() }
+
+    private fun emitJoin(id: String) = emit("join-conversation", JSONObject().put("conversationId", id))
+
+    /** بعد `authenticated`: مهلة قصيرة ثم الانضمام، وإعادته إن لم يصل تأكيد. */
+    private fun joinRoomsWhenReady(s: Socket) {
+        roomsJob?.cancel()
+        roomsJob = scope.launch {
+            delay(ROOMS_FIRST_DELAY_MS)
+            var sent = emptySet<String>()
+            for (attempt in 0 until ROOMS_ATTEMPTS) {
+                if (socket !== s || !s.connected()) return@launch
+                val rooms = wantedRooms()
+                if (rooms.isEmpty()) break
+                sent = rooms
+                val before = joinAcks.value
+                rooms.forEach(::emitJoin)
+                val acked = withTimeoutOrNull(ROOMS_ACK_TIMEOUT_MS) { joinAcks.first { it > before } } != null
+                if (acked) {
+                    Log.d(TAG, "rooms ready: ${rooms.size} (attempt ${attempt + 1})")
+                    // إن جهز المستمع في منتصف الدفعة ضاع أولها — دفعة ثانية تكفي (الانضمام متكرّر بلا ضرر)
+                    if (attempt == 0 && rooms.size > 1) {
+                        delay(300)
+                        if (socket === s) rooms.forEach(::emitJoin)
+                    }
+                    break
+                }
+                Log.w(TAG, "join-conversation: no ack (attempt ${attempt + 1})")
+            }
+            if (socket !== s) return@launch
+            synchronized(roomOwners) {
+                joinedRooms.clear(); joinedRooms.addAll(sent)
+                _roomsReady.value = true
+            }
+            // ما أُعلن أو أُزيل أثناء الانتظار يُرسل الآن
+            syncRooms()
+        }
+    }
+
+    private fun resetRooms() {
+        roomsJob?.cancel()
+        synchronized(roomOwners) {
+            joinedRooms.clear()
+            _roomsReady.value = false
+        }
+    }
 
     /** Rebuild credentials after rotation; serialize socket lifecycle changes. */
     @Synchronized
@@ -116,6 +207,7 @@ class HalaSocket(
         socket = null
         activeToken = null
         _connected.value = false
+        resetRooms()
     }
 
     fun emit(event: String, payload: JSONObject? = null) {
@@ -147,17 +239,7 @@ class HalaSocket(
         s.emit("app:state", JSONObject().put("active", _appActive.value))
     }
 
-    fun joinConversation(conversationId: String) {
-        emit("join-conversation", JSONObject().put("conversationId", conversationId))
-    }
-
-    /**
-     * الخادم يتوقّع **نصّاً** هنا: `socket.on('leave-conversation', (conversationId) => …)`.
-     * إرسال كائن JSON كان يجعل `socket.leave()` يفشل فتبقى العضوية في غرفة المحادثة.
-     */
-    fun leaveConversation(conversationId: String) {
-        emitRaw("leave-conversation", conversationId)
-    }
+    // `leave-conversation` يتوقّع **نصّاً** خاماً لا كائناً (emitRaw في setRooms).
 
     fun sendTyping(conversationId: String, userName: String?) {
         val payload = JSONObject()
@@ -193,6 +275,7 @@ class HalaSocket(
             if (socket !== s) return@on
             Log.d(TAG, "disconnected")
             _connected.value = false
+            resetRooms()
         }
         s.on(Socket.EVENT_CONNECT_ERROR) { args ->
             Log.w(TAG, "connect_error: ${args.firstOrNull()}")
@@ -202,7 +285,10 @@ class HalaSocket(
         s.on("authenticated") {
             // هنا لا في connect: الخادم ينتظر قاعدة البيانات قبل أن يسجّل مستمع app:state،
             // وكل اتصال جديد يدخل غرفة الواجهة تلقائياً — فالمتصل من الخلفية يجب أن يغادرها
-            if (socket === s) sendAppState()
+            if (socket === s) {
+                sendAppState()
+                joinRoomsWhenReady(s)
+            }
             emit(SocketEvent.Authenticated)
         }
         s.on("request-fcm-token") { args ->
@@ -221,7 +307,10 @@ class HalaSocket(
         s.on("conversation-accepted") { args -> args.firstJson()?.let { emit(SocketEvent.ConversationAccepted(it)) } }
         s.on("conversation-rejected") { args -> args.firstJson()?.let { emit(SocketEvent.ConversationRejected(it)) } }
         s.on("conversation:cancelled") { args -> args.firstJson()?.let { emit(SocketEvent.ConversationCancelled(it)) } }
-        s.on("users-online") { args -> args.firstJson()?.let { emit(SocketEvent.UsersOnline(it)) } }
+        s.on("users-online") { args ->
+            joinAcks.value++
+            args.firstJson()?.let { emit(SocketEvent.UsersOnline(it)) }
+        }
         s.on("user:online") { args -> args.firstJson()?.let { emit(SocketEvent.UserOnline(it)) } }
         s.on("user:offline") { args -> args.firstJson()?.let { emit(SocketEvent.UserOffline(it)) } }
         s.on("user:presence") { args -> args.firstJson()?.let { emit(SocketEvent.UserPresence(it)) } }
@@ -262,5 +351,8 @@ class HalaSocket(
 
     private companion object {
         const val TAG = "HalaSocket"
+        const val ROOMS_FIRST_DELAY_MS = 400L
+        const val ROOMS_ACK_TIMEOUT_MS = 2_000L
+        const val ROOMS_ATTEMPTS = 3
     }
 }

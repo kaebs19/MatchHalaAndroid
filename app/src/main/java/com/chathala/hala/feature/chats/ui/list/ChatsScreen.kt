@@ -148,8 +148,8 @@ fun ChatsScreen(
                 presenceCenter.refresh(storyIds)
             }
 
-            // يُعاد مع كل تحديث للقائمة وكل اتصال — المخزن يكتفي بطلب كل 30ث
-            LaunchedEffect(state.refreshing, state.socketConnected) { supportStore.refreshSummary() }
+            // يُعاد مع كل مزامنة للقائمة وكل اتصال — المخزن يكتفي بطلب كل 30ث
+            LaunchedEffect(state.syncTick, state.socketConnected) { supportStore.refreshSummary() }
             // «مركز البلاغات» في «الكل» وحده (لا مع البحث ولا الفلاتر)، في موضع آخر رسالة فيه
             val supportSummary = support.summary?.takeIf {
                 state.filter == ChatsFilter.ALL && state.searchQuery.isBlank()
@@ -193,8 +193,9 @@ fun ChatsScreen(
                         verticalArrangement = Arrangement.spacedBy(0.dp)
                     ) {
                         itemsIndexed(rows, key = { _, row -> if (row is Conversation) row.id else SUPPORT_ROW }) { rowIndex, row ->
+                            // صعود محادثة برسالة جديدة يتحرّك بسلاسة بدل القفز
                             if (row !is Conversation) {
-                                if (supportSummary != null) {
+                                if (supportSummary != null) Column(Modifier.animateItem()) {
                                     com.chathala.hala.feature.support.SupportThreadRow(supportSummary, state.showMessageText, onOpenSupport)
                                     HorizontalDivider(
                                         color = MaterialTheme.colorScheme.outline.copy(alpha = 0.06f),
@@ -204,56 +205,62 @@ fun ChatsScreen(
                                 return@itemsIndexed
                             }
                             val conv: Conversation = row
-                            // ترتيب المحادثة بلا صفّ الدعم — للبانر كل N محادثة
-                            val index = if (supportSlot != null && rowIndex > supportSlot) rowIndex - 1 else rowIndex
-                            val isPinned = conv.id in state.pinnedIds
-                            SwipeableConversation(
-                                key = conv.id,
-                                isPinned = isPinned,
-                                onPin = { viewModel.togglePin(conv.id) },
-                                onDelete = { pendingDelete = conv.id }
-                            ) {
-                                val other = conv.participants.firstOrNull { it.id != state.currentUserId }
-                                val ring = com.chathala.hala.feature.stories.ui.rememberStoryRing(other?.id)
-                                ConversationRow(
-                                    storyRing = ring,
-                                    onAvatarClick = other?.let { o ->
-                                        {
-                                            storyViewer = com.chathala.hala.feature.stories.ui.StoryOwner(o.id, o.name.orEmpty(), o.profileImage) to conv.id
-                                        }
-                                    },
-                                    conversation = conv,
-                                    presence = presence.stateOf(other?.id, other?.isOnline == true, other?.lastLogin),
-                                    currentUserId = state.currentUserId,
-                                    showMessageText = state.showMessageText,
-                                    draft = state.drafts[conv.id],
-                                    isMuted = conv.id in state.mutedConversationIds,
+                            Column(Modifier.animateItem()) {
+                                // ترتيب المحادثة بلا صفّ الدعم — للبانر كل N محادثة
+                                val index = if (supportSlot != null && rowIndex > supportSlot) rowIndex - 1 else rowIndex
+                                val isPinned = conv.id in state.pinnedIds
+                                SwipeableConversation(
+                                    key = conv.id,
                                     isPinned = isPinned,
-                                    onClick = {
-                                        val isReceiverPending = conv.status == "pending" &&
-                                            conv.creator != state.currentUserId
-                                        if (isReceiverPending) onOpenRequestPreview(conv.id)
-                                        else onOpenConversation(conv.id)
-                                    },
-                                    onLongPress = { viewModel.openActions(conv) }
-                                )
-                            }
-                            HorizontalDivider(
-                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.06f),
-                                modifier = Modifier.padding(horizontal = 14.dp)
-                            )
-                            // بانر بعد كل N محادثة (لا يظهر للمشتركين)
-                            if (adsEnabled && (index + 1) % AdConfig.CHAT_LIST_BANNER_EVERY == 0) {
-                                // مفتاح ثابت بترتيب البانر في القائمة (1، 2، 3…) لا بالفهرس،
-                                // فيبقى الإعلان نفسه عند إعادة ترتيب المحادثات أو العودة للشاشة.
-                                BannerAd(
-                                    slot = "chats_${(index + 1) / AdConfig.CHAT_LIST_BANNER_EVERY}",
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                                )
+                                    onPin = { viewModel.togglePin(conv.id) },
+                                    onDelete = { pendingDelete = conv.id }
+                                ) {
+                                    val other = conv.participants.firstOrNull { it.id != state.currentUserId }
+                                    val ring = com.chathala.hala.feature.stories.ui.rememberStoryRing(other?.id)
+                                    ConversationRow(
+                                        storyRing = ring,
+                                        onAvatarClick = other?.let { o ->
+                                            {
+                                                storyViewer = com.chathala.hala.feature.stories.ui.StoryOwner(o.id, o.name.orEmpty(), o.profileImage) to conv.id
+                                            }
+                                        },
+                                        conversation = conv,
+                                        presence = presence.stateOf(other?.id, other?.isOnline == true, other?.lastLogin),
+                                        currentUserId = state.currentUserId,
+                                        showMessageText = state.showMessageText,
+                                        draft = state.drafts[conv.id],
+                                    activity = state.activity[conv.id],
+                                        isMuted = conv.id in state.mutedConversationIds,
+                                        isPinned = isPinned,
+                                        onClick = {
+                                            val isReceiverPending = conv.status == "pending" &&
+                                                conv.creator != state.currentUserId
+                                            if (isReceiverPending) onOpenRequestPreview(conv.id)
+                                            else {
+                                            viewModel.markOpened(conv.id)
+                                            onOpenConversation(conv.id)
+                                        }
+                                        },
+                                        onLongPress = { viewModel.openActions(conv) }
+                                    )
+                                }
                                 HorizontalDivider(
                                     color = MaterialTheme.colorScheme.outline.copy(alpha = 0.06f),
                                     modifier = Modifier.padding(horizontal = 14.dp)
                                 )
+                                // بانر بعد كل N محادثة (لا يظهر للمشتركين)
+                                if (adsEnabled && (index + 1) % AdConfig.CHAT_LIST_BANNER_EVERY == 0) {
+                                    // مفتاح ثابت بترتيب البانر في القائمة (1، 2، 3…) لا بالفهرس،
+                                    // فيبقى الإعلان نفسه عند إعادة ترتيب المحادثات أو العودة للشاشة.
+                                    BannerAd(
+                                        slot = "chats_${(index + 1) / AdConfig.CHAT_LIST_BANNER_EVERY}",
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                                    )
+                                    HorizontalDivider(
+                                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.06f),
+                                        modifier = Modifier.padding(horizontal = 14.dp)
+                                    )
+                                }
                             }
                         }
                         item { Spacer(Modifier.height(12.dp)) }

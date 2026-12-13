@@ -60,6 +60,8 @@ fun ConversationRow(
     presence: PresenceState,
     showMessageText: Boolean = false,
     draft: String? = null,
+    /** نشاط الطرف الآخر الآن («typing» / «recording»…) — يحلّ محلّ المعاينة. */
+    activity: String? = null,
     isMuted: Boolean = false,
     isPinned: Boolean = false,
     onClick: () -> Unit,
@@ -186,6 +188,20 @@ fun ConversationRow(
                 val mine = senderId != null && currentUserId != null && senderId == currentUserId
                 val hidden = lastMessage != null &&
                     hidesMessageText(lastMessage.type, lastMessage.content, showMessageText)
+                if (activity != null && !isDeletedAccount) {
+                    Text(
+                        text = S.get(if (activity == "recording") R.string.chats_activity_recording else R.string.chats_activity_typing),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (unread > 0) {
+                        Spacer(Modifier.size(8.dp))
+                        UnreadBadge(count = unread)
+                    }
+                    return@Row
+                }
                 if (draft != null) {
                     Text(
                         text = if (showMessageText) S.get(R.string.chats_draft_with_text, draft.trim())

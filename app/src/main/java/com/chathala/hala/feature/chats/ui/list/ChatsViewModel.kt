@@ -32,6 +32,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.async
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 
 enum class ChatsFilter { ALL, UNREAD, PINNED, PREMIUM }
 
@@ -53,7 +55,11 @@ data class ChatsUiState(
     /** نصّ آخر رسالة ظاهر في الصفّ؟ — مخفيّ افتراضياً. */
     val showMessageText: Boolean = false,
     /** معرّف المحادثة ← نصّ مسودتها. */
-    val drafts: Map<String, String> = emptyMap()
+    val drafts: Map<String, String> = emptyMap(),
+    /** محادثة ← نشاط الطرف الآخر الآن («typing» / «recording»…) من `user-typing`. */
+    val activity: Map<String, String> = emptyMap(),
+    /** يزيد بعد كل مزامنة ناجحة مع الخادم. */
+    val syncTick: Int = 0
 ) {
     /**
      * المحادثات الظاهرة في القائمة الرئيسية: المقبولة + المنتهية (cancelled).
@@ -110,9 +116,9 @@ class ChatsViewModel(
     private val _message = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val message: SharedFlow<String> = _message.asSharedFlow()
 
-    // غرف المحادثات التي انضممنا إليها على القائمة (لاستقبال new-message لحظياً)
-    // يجب أن تُهيّأ قبل كتلة init لأن مراقب الاتصال يستخدمها فوراً
-    private val joinedRooms = mutableSetOf<String>()
+    /** مزامنة صامتة مؤجّلة: دفعة رسائل متتالية = طلب واحد، بلا مؤشر سحب للتحديث. */
+    private var syncJob: Job? = null
+    private val activityClearJobs = HashMap<String, Job>()
 
     init {
         // شارة الطلبات تُحدَّث أيضاً من نداء الإقلاع الموحّد
@@ -131,27 +137,24 @@ class ChatsViewModel(
             .launchIn(viewModelScope)
 
         socket.connected
-            .onEach { c ->
-                _state.update { it.copy(socketConnected = c) }
-                // عند إعادة الاتصال: الغرف تُفقد على الخادم — أعد الانضمام + اجلب حالة محدّثة
-                if (c) {
-                    joinedRooms.clear()
-                    joinConversationRooms(_state.value.all)
-                    refresh(silent = true)   // حالة اتصال/رسائل محدّثة بعد أي انقطاع
-                }
-            }
+            .onEach { c -> _state.update { it.copy(socketConnected = c) } }
+            .launchIn(viewModelScope)
+        // انضممنا لغرف الاتصال الجديد (HalaSocket يعيدها بعد كل انقطاع) ← ما فات أثناءه يُجلب الآن
+        socket.roomsReady
+            .onEach { ready -> if (ready) scheduleSync(0) }
             .launchIn(viewModelScope)
 
         socket.incoming
             .onEach { evt ->
                 when (evt) {
                     is SocketEvent.NewMessage -> {
-                        applyIncomingMessage(evt.json)   // تحديث فوري محلي
-                        refresh(silent = true)            // مصالحة مع الخادم
+                        // تحديث فوري محلي؛ والمصالحة مع الخادم فقط لمحادثة لا نعرفها
+                        if (!applyIncomingMessage(evt.json)) scheduleSync()
                     }
+                    is SocketEvent.UserTyping -> applyActivity(evt.json)
                     is SocketEvent.ConversationAccepted,
                     is SocketEvent.ConversationRejected,
-                    is SocketEvent.ConversationRequest -> refresh(silent = true)
+                    is SocketEvent.ConversationRequest -> scheduleSync()
                     is SocketEvent.PartnerAccountState -> reloadConversationsWith(evt.json.optString("userId"))
                     is SocketEvent.MessagesRead -> applyReceipt(evt.json, read = true)
                     is SocketEvent.MessageDelivered -> applyReceipt(evt.json, read = false)
@@ -180,9 +183,8 @@ class ChatsViewModel(
         viewModelScope.launch {
             val cached = runCatching { cache.readConversations(cacheSession.await()) }.getOrNull()
             if (!cached.isNullOrEmpty()) {
-                _state.update {
-                    it.copy(loading = false, all = cached, error = null, refreshing = true)
-                }
+                _state.update { it.copy(loading = false, all = cached, error = null) }
+                syncRooms(cached)
             } else {
                 _state.update { it.copy(loading = true, error = null) }
             }
@@ -199,10 +201,50 @@ class ChatsViewModel(
         }
     }
 
-    /** تحديث فوري للقائمة عند وصول رسالة عبر السوكت: آخر رسالة + عدّاد غير المقروء + قفز للأعلى. */
-    private fun applyIncomingMessage(json: org.json.JSONObject) {
+    /** مزامنة صامتة بعد [delayMs] — كل طلب جديد يؤجّل السابق فتتجمّع الأحداث المتتالية. */
+    private fun scheduleSync(delayMs: Long = SYNC_DEBOUNCE_MS) {
+        syncJob?.cancel()
+        syncJob = viewModelScope.launch {
+            delay(delayMs)
+            fetch(silent = true)
+            refreshPendingBadge()
+        }
+    }
+
+    /**
+     * «يكتب…» / «يسجّل…» في صفّ المحادثة. الخادم يرسل `isTyping=false` عند التوقّف،
+     * ومهلة احتياطية تمسحه إن لم يصل.
+     */
+    private fun applyActivity(json: org.json.JSONObject) {
+        val convId = json.optString("conversationId").takeIf { it.isNotBlank() } ?: return
+        val typing = json.optBoolean("isTyping", false)
+        val activity = json.optString("activity").takeIf { it.isNotBlank() } ?: "typing"
+        activityClearJobs.remove(convId)?.cancel()
+        _state.update { s ->
+            s.copy(activity = if (typing) s.activity + (convId to activity) else s.activity - convId)
+        }
+        if (typing) {
+            activityClearJobs[convId] = viewModelScope.launch {
+                delay(ACTIVITY_TIMEOUT_MS)
+                _state.update { it.copy(activity = it.activity - convId) }
+            }
+        }
+    }
+
+    /** فُتحت المحادثة: رسائلها صارت مقروءة — العدّاد يختفي فوراً لا بعد المزامنة. */
+    fun markOpened(conversationId: String) {
+        _state.update { s ->
+            s.copy(all = s.all.map { if (it.id == conversationId && it.unreadCount > 0) it.copy(unreadCount = 0) else it })
+        }
+    }
+
+    /**
+     * تحديث فوري للقائمة عند وصول رسالة عبر السوكت: آخر رسالة + عدّاد غير المقروء + قفز للأعلى.
+     * @return false إن كانت المحادثة غير موجودة في القائمة (جديدة — تحتاج مزامنة).
+     */
+    private fun applyIncomingMessage(json: org.json.JSONObject): Boolean {
         val msg = json.optJSONObject("message") ?: json
-        val convId = msg.optString("conversation").takeIf { it.isNotBlank() } ?: return
+        val convId = msg.optString("conversation").takeIf { it.isNotBlank() } ?: return true
         val senderId = msg.optJSONObject("sender")?.optString("_id")?.takeIf { it.isNotBlank() }
             ?: msg.optString("sender").takeIf { it.isNotBlank() }
         val isMine = senderId != null && senderId == _state.value.currentUserId
@@ -214,15 +256,29 @@ class ChatsViewModel(
             isRead = false,
             createdAt = msg.optString("createdAt").takeIf { it.isNotBlank() }
         )
+        // المحادثة المفتوحة أمام المستخدم تُعلَّم مقروءة فوراً — لا عدّاد لها
+        val open = convId == com.chathala.hala.feature.push.InAppAlerts.activeConversation
+        var known = false
         _state.update { s ->
             val idx = s.all.indexOfFirst { it.id == convId }
-            if (idx < 0) return@update s   // محادثة جديدة — يتكفّل بها refresh
-            val updated = s.all[idx].copy(
+            if (idx < 0) return@update s
+            known = true
+            val current = s.all[idx]
+            // الحدث نفسه قد يصل مرتين (غرفة المستخدم + غرفة المحادثة)
+            if (newLast.id != null && current.lastMessage?.id == newLast.id) return@update s
+            val updated = current.copy(
                 lastMessage = newLast,
-                unreadCount = if (isMine) s.all[idx].unreadCount else s.all[idx].unreadCount + 1
+                unreadCount = if (isMine || open) current.unreadCount else current.unreadCount + 1,
+                updatedAt = newLast.createdAt ?: current.updatedAt
             )
-            s.copy(all = listOf(updated) + s.all.filterIndexed { i, _ -> i != idx })
+            s.copy(
+                all = listOf(updated) + s.all.filterIndexed { i, _ -> i != idx },
+                // وصلت رسالته ← انتهى «يكتب…»
+                activity = if (isMine) s.activity else s.activity - convId
+            )
         }
+        if (known && !isMine) activityClearJobs.remove(convId)?.cancel()
+        return known
     }
 
     /**
@@ -405,19 +461,15 @@ class ChatsViewModel(
      * لذا نعيد الانضمام لكل الغرف ثم نحدّث بصمت.
      */
     fun onScreenResumed() {
-        joinedRooms.clear()
-        joinConversationRooms(_state.value.all)
-        refresh(silent = true)
+        scheduleSync(0)
     }
 
-    /** ينضم لغرف كل المحادثات المقبولة حتى تصل أحداث الرسائل الجديدة على القائمة. */
-    private fun joinConversationRooms(convs: List<Conversation>) {
-        if (!_state.value.socketConnected) return
-        convs.forEach { conv ->
-            if (conv.status == "accepted" && joinedRooms.add(conv.id)) {
-                socket.joinConversation(conv.id)
-            }
-        }
+    /**
+     * غرف كل المحادثات المقبولة — تصل عبرها الصور والصوت والملصقات و«يكتب…». يديرها
+     * [HalaSocket] (الانضمام بعد الجاهزية وعند كل اتصال، ولا تغادرها شاشة المحادثة).
+     */
+    private fun syncRooms(convs: List<Conversation>) {
+        socket.setRooms(ROOMS_OWNER, convs.filter { it.status == "accepted" }.map { it.id }.toSet())
     }
 
     private suspend fun fetch(silent: Boolean) {
@@ -428,10 +480,11 @@ class ChatsViewModel(
                         loading = false,
                         refreshing = false,
                         all = r.data.conversations,
-                        error = null
+                        error = null,
+                        syncTick = it.syncTick + 1
                     )
                 }
-                joinConversationRooms(r.data.conversations)
+                syncRooms(r.data.conversations)
                 runCatching { cache.saveConversations(r.data.conversations, cacheSession.await()) }
             }
             is NetworkResult.Error -> {
@@ -446,7 +499,16 @@ class ChatsViewModel(
         }
     }
 
+    override fun onCleared() {
+        socket.setRooms(ROOMS_OWNER, emptySet())
+        super.onCleared()
+    }
+
     companion object {
+        private const val ROOMS_OWNER = "chats-list"
+        private const val SYNC_DEBOUNCE_MS = 1_200L
+        private const val ACTIVITY_TIMEOUT_MS = 6_000L
+
         val Factory: ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(

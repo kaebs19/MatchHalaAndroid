@@ -37,6 +37,9 @@ object InAppAlerts {
     @Volatile
     private var activeConversationId: String? = null
 
+    /** المحادثة المفتوحة الآن، إن وُجدت. */
+    val activeConversation: String? get() = activeConversationId
+
     /** معرّف المستخدم الحالي — لا شريط لرسالة أرسلها هو من جهاز آخر. */
     @Volatile
     private var currentUserId: String? = null

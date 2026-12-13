@@ -1678,6 +1678,8 @@
     <string name="chats_delivered">وصلت</string>
     <string name="chats_opened">فُتحت</string>
     <string name="chats_message">رسالة</string>
+    <string name="chats_activity_typing">يكتب…</string>
+    <string name="chats_activity_recording">يسجّل صوتاً…</string>
     <string name="chats_draft">مسودة</string>
     <string name="chats_draft_with_text">مسودة: %1$s</string>
     <string name="msg_type_location">📍 موقع</string>

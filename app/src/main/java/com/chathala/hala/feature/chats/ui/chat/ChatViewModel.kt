@@ -198,6 +198,9 @@ class ChatViewModel(
 
     private val cacheSession = viewModelScope.async(start = CoroutineStart.UNDISPATCHED) { cache.sessionId() }
 
+    /** مالك غرفة المحادثة في [HalaSocket] — لكل شاشة مفتوحة مالكها، فلا تُغادر غرفةً تحتاجها القائمة. */
+    private val roomOwner = "chat:$conversationId:${System.identityHashCode(this)}"
+
     private val _state = MutableStateFlow(ChatUiState())
     val state: StateFlow<ChatUiState> = _state.asStateFlow()
 
@@ -300,12 +303,15 @@ class ChatViewModel(
         }
 
         socket.connected
-            .onEach { c ->
-                _state.update { it.copy(socketConnected = c) }
-                // ادخل غرفة المحادثة عند **كل** اتصال: عند فتح الشاشة قبل اكتمال الاتصال
-                // كان الانضمام يُهمَل بصمت، فلا تصل أحداث الغرفة (يكتب / رسالة جديدة).
-                if (c) {
-                    socket.joinConversation(conversationId)
+            .onEach { c -> _state.update { it.copy(socketConnected = c) } }
+            .launchIn(viewModelScope)
+
+        // غرفة المحادثة: HalaSocket ينضمّ بعد جاهزية الخادم ويعيد الانضمام عند كل اتصال.
+        // بعد الانضمام مباشرة نجلب ما فات (ما وصل قبله لم يُبثّ لنا) ونعلّم بالقراءة.
+        socket.setRooms(roomOwner, setOf(conversationId))
+        socket.roomsReady
+            .onEach { ready ->
+                if (ready) {
                     markReadIfVisible()
                     if (!_state.value.loading) loadMessages()
                 }
@@ -528,7 +534,7 @@ class ChatViewModel(
 
     /** في الخلفية تصل الرسالة بالسوكت ولا يراها أحد — لا تُعلَّم مقروءة حتى العودة. */
     private fun markReadIfVisible() {
-        if (socket.appActive.value && socket.connected.value) socket.markRead(conversationId)
+        if (socket.appActive.value && socket.roomsReady.value) socket.markRead(conversationId)
     }
 
     private fun onSocketEvent(evt: SocketEvent) {
@@ -541,7 +547,12 @@ class ChatViewModel(
                 val msg = parseMessage(messageJson) ?: return
                 val selfId = _state.value.currentUserId
                 if (msg.sender?.id == selfId) {
-                    // رسالتي — تجاهل (أضفناها optimistically بالفعل)
+                    // رسالتي من هذا الجهاز أُضيفت مسبقاً وتُستبدل بردّ الإرسال. أما من جهاز آخر
+                    // (ولا إرسال جارٍ هنا يُخشى تكراره) فتظهر فوراً
+                    _state.update {
+                        if (it.outgoing.isNotEmpty() || it.messages.any { m -> m.id == msg.id }) it
+                        else it.copy(messages = it.messages + msg)
+                    }
                     return
                 }
                 _state.update {
@@ -1777,7 +1788,7 @@ class ChatViewModel(
         recorder.cancel()
         audioPlayer.stop()
         stopTypingNow()
-        socket.leaveConversation(conversationId)
+        socket.setRooms(roomOwner, emptySet())
 
     }
 
